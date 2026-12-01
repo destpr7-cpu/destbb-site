@@ -128,7 +128,7 @@ label.l{display:block;font-size:12px;color:var(--mut);margin:10px 2px 5px;font-w
     <div class="sub">Другу — скидка на первый заказ, тебе — плюс к личной скидке.</div>
     <div class="card hero">
       <div class="row"><div class="ico">👥</div><div class="t"><b>Друг получает −<span class="fRef">10</span>%</b><span>на первый заказ по твоей ссылке</span></div></div>
-      <div class="row" style="margin-top:12px"><div class="ico">🔥</div><div class="t"><b>Ты получаешь +<span id="fPlus">2</span>%</b><span>когда его заказ отправят · + билет в розыгрыш</span></div></div>
+      <div class="row" style="margin-top:12px"><div class="ico">🔥</div><div class="t"><b>Ты получаешь +<span id="fPlus">2</span>%</b><span>когда его первый заказ отправят · + билет в розыгрыш</span></div></div>
       <div class="linkbox"><input id="refLink" readonly><button class="btn sm" onclick="copy(refLinkVal)">Копировать</button></div>
       <button class="btn acc block" style="margin-top:10px" onclick="shareRef()">📤 Отправить другу</button>
     </div>
@@ -177,8 +177,7 @@ const P = {
   scarfhinge: { name: 'DESIGNER SCARF «UNTITLED»', price: 775, old: 888, sizes: ['205×21 см'], cat: 'Шарф', imgs: ['/assets/scarf_untitled_1.png', '/assets/scarf_untitled_2.JPG', '/assets/scarf_untitled_3.JPG', '/assets/scarf_untitled_4.JPG'], desc: '205×21 см · 100% Acrylic' },
   redline:    { name: 'LONGSLEEVE «REDLINE»', price: 1720, old: 1999, sizes: ['S', 'M', 'L', 'XL'], hints: { S: '150–165', M: '165–175', L: '175–185', XL: '185+' }, cat: 'Лонгслив', imgs: ['/assets/redline_main.webp', '/assets/redline_1.webp', '/assets/redline_2.webp', '/assets/redline_3.webp', '/assets/redline_size_chart.webp'], desc: 'Лонгслив DEST BB' },
   jesus:      { name: 'LONGSLEEVE «JESUS»', price: 1520, old: 1888, sizes: ['S', 'M', 'L', 'XL', 'XXL'], soldOut: ['S'], hints: { S: '150–165', M: '165–175', L: '175–185', XL: '185+', XXL: '190+' }, cat: 'Лонгслив', imgs: ['/assets/jesus_1.jpg', '/assets/jesus_2.jpg', '/assets/jesus_0.jpg'], desc: 'Шелкотрафарет, трикотаж 200 г/м²' },
-  scarf:      { name: 'SCARF «GREAT SCHEMA»', price: 888, old: 999, sizes: ['190×21 см'], cat: 'Шарф', preorder: true, imgs: ['/assets/great_schema_1.jpg', '/assets/scarf_great_schema_2.jpg'], desc: '190×21 см · 100% акрил · предзаказ' },
-  mystery:    { name: 'MYSTERY BOX', price: 599, old: 775, sizes: ['205×21 см'], cat: 'Случайный шарф', imgs: ['/assets/mystery_box.png'], desc: 'Один случайный шарф DEST BB — 2R, UNTITLED или другой из наличия. Какой — узнаешь, когда откроешь посылку.' }
+  scarf:      { name: 'SCARF «GREAT SCHEMA»', price: 888, old: 999, sizes: ['190×21 см'], cat: 'Шарф', preorder: true, imgs: ['/assets/great_schema_1.jpg', '/assets/scarf_great_schema_2.jpg'], desc: '190×21 см · 100% акрил · предзаказ' }
 };
 const NOVA = [['PL','Польша',505],['MD','Молдова',505],['DE','Германия',950],['CZ','Чехия',950],['LT','Литва',950],['RO','Румыния',950],['SK','Словакия',950],['NL','Нидерланды',1050],['LV','Латвия',1115],['EE','Эстония',1115],['IT','Италия',1115],['FR','Франция',1365],['AT','Австрия',1365],['GB','Великобритания',1365],['ES','Испания',1365],['HU','Венгрия',1590]];
 const WALLETS = { usdt_trc20: ['USDT · TRC20', 'TD1JbeA2eUnacGoN9w7R4udG3dK9x6Thpd'], usdt_bep20: ['USDT · BEP20', '0xdb4c047f5cd1ca55775c991d8642113867bbc67f'], eth: ['ETH · ERC20', '0xdb4c047f5cd1ca55775c991d8642113867bbc67f'], ton: ['TON', 'UQALGwySEAj0ntRKKxN6AMEuoY-b7dcZ1FSJquLwnxWzgb73'] };
@@ -212,7 +211,7 @@ function renderShop() {
   const d = myDisc();
   $('grid').innerHTML = Object.entries(P).map(([id, p]) => {
     const mine = d ? Math.round(p.price * (100 - d) / 100) : 0;
-    return `<button class="p" onclick="openProduct('${id}')"><div class="img" style="background-image:url('${img(p.imgs[0], 480)}'),url('${p.imgs[0]}')"></div>${p.preorder ? '<span class="tag red">ПРЕДЗАКАЗ</span>' : (id === 'mystery' ? '<span class="tag">???</span>' : '')}<div class="info"><div class="mut" style="font-size:11px">${p.cat}</div><div class="nm">${esc(p.name)}</div><div class="price"><b>${money(p.price)}</b><s>${money(p.old)}</s></div>${mine ? `<div class="mine">для тебя ${money(mine)} · −${d}%</div>` : ''}</div></button>`;
+    return `<button class="p" onclick="openProduct('${id}')"><div class="img" style="background-image:url('${img(p.imgs[0], 480)}'),url('${p.imgs[0]}')"></div>${p.preorder ? '<span class="tag red">ПРЕДЗАКАЗ</span>' : ''}<div class="info"><div class="mut" style="font-size:11px">${p.cat}</div><div class="nm">${esc(p.name)}</div><div class="price"><b>${money(p.price)}</b><s>${money(p.old)}</s></div>${mine ? `<div class="mine">для тебя ${money(mine)} · −${d}%</div>` : ''}</div></button>`;
   }).join('');
   $('shopSub').textContent = d ? `Твоя скидка −${d}% применится в корзине автоматически.` : 'Шарфы и лонгсливы. Оформление — прямо здесь.';
 }
