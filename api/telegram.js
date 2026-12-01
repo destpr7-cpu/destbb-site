@@ -14,6 +14,7 @@
 const crypto = require('crypto');
 const S = require('./_orderStatus');
 const { sendTrackingMail } = require('./_mailer');
+const L = require('./_loyalty');
 
 const CAPTION_LIMIT = 1024;
 const TEXT_LIMIT = 4096;
@@ -134,6 +135,17 @@ module.exports = async function handler(req, res) {
       if (action === 'unpaid') { state.paid = false; toast = '💸 Отметка снята'; }
 
       const r = await renderOrder(token, msg, state);
+      // Отправлено → кешбэк покупателю и бонус пригласившему (один раз на заказ)
+      if (r.ok && action === 'sent') {
+        try {
+          const num = ((msg.caption ?? msg.text ?? '').match(/DB-[\dA-Z-]+/) || [])[0];
+          const a = await L.awardOrder(num);
+          if (a && !a.already && (a.cashback || a.refReward)) {
+            toast += ` · кешбэк ${a.cashback}` + (a.refReward ? ` · +${a.refReward} пригласившему` : '');
+          }
+          if (a && a.refBlocked) toast += ' · реф. бонус не дан (тот же телефон)';
+        } catch (e) { console.error('award failed:', e.message); }
+      }
       await tg(token, 'answerCallbackQuery', {
         callback_query_id: cq.id,
         text: r.ok ? toast : (r.tooLong ? 'Сообщение слишком длинное, статус не влез' : 'Не получилось обновить'),

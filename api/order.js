@@ -1,6 +1,7 @@
 // api/order.js — Vercel serverless function (CommonJS)
 const crypto = require('crypto');
 const S = require('./_orderStatus'); // кнопки и статусы заказа в Telegram
+const L = require('./_loyalty');      // бонусы, рефералка, промокоды
 
 // ---------- Настройки ----------
 const USD_RATE = 45.5;
@@ -22,7 +23,8 @@ const CATALOG = {
   scarfhinge: { name: 'DESIGNER SCARF «UNTITLED»',  price: 775, sizes: [UPDATED_SCARF_SIZE] },
   scarf:      { name: 'SCARF «GREAT SCHEMA» · ПРЕДЗАКАЗ', price: 888,  sizes: [ONE] },
   redline:    { name: 'LONGSLEEVE «REDLINE»',       price: 1720, sizes: ['S', 'M', 'L', 'XL'] },
-  jesus:      { name: 'LONGSLEEVE «JESUS»',         price: 1520, sizes: ['M', 'L', 'XL', 'XXL'] } // S нет в наличии
+  jesus:      { name: 'LONGSLEEVE «JESUS»',         price: 1520, sizes: ['M', 'L', 'XL', 'XXL'] }, // S нет в наличии
+  mystery:    { name: 'MYSTERY BOX · случайный шарф', price: 599, sizes: [UPDATED_SCARF_SIZE] }
 };
 
 // ---------- Хелперы ----------
@@ -74,7 +76,8 @@ function kyivTime() {
   try { return new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ''); }
   catch { return new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'; }
 }
-function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total }) {
+const NO_DISCOUNT = { pct: 0, discount: 0, bonusUse: 0, source: '', promo: null };
+function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total, q = NO_DISCOUNT, tgUser = null }) {
   const field = (icon, value, max = 100) => { const v = clip(value, max); return v ? `${icon} ${esc(v)}` : ''; };
   const blocks = lines => lines.filter(Boolean).join('\n');
   const goods = blocks(['📦 <b>Товары</b>', ...items.map(i => `• ${esc(i.name)} · ${esc(i.size)} × ${i.qty} — ${priceLabel(i.unit * i.qty)}`)]);
@@ -107,9 +110,13 @@ function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o
     isRequest ? '' : `💳 <b>Оплата</b> · ${esc(paymentNames[o.payment] || 'Не указано')}`,
     !isRequest && showDetails ? `🔑 <code>${esc(details)}</code>` : '',
     `🧾 Товары: ${priceLabel(subtotal)}`,
+    q.discount ? `🏷 Скидка ${q.pct}% (${q.source === 'promo' ? 'промокод ' + esc(q.promo.code) : 'реф. ссылка, 1-й заказ'}): −${priceLabel(q.discount)}` : '',
+    q.bonusUse ? `💰 Бонусами: −${priceLabel(q.bonusUse)}` : '',
     shippingCost ? `🚚 Доставка: ${priceLabel(shippingCost)}${isUa ? ' · оплачена сразу' : ''}` : (isUa ? '🚚 Доставка: оплата при получении' : ''),
     `💰 <b>${isRequest ? 'ИТОГО (ориентировочно)' : 'ИТОГО К ОПЛАТЕ'}: ${priceLabel(total)}</b>`,
-    isRequest ? '' : '🧾 Чек прикреплён', `🕐 ${kyivTime()}`
+    isRequest ? '' : '🧾 Чек прикреплён',
+    tgUser ? `🤖 Через бота: ${tgUser.username ? '@' + esc(tgUser.username) : esc(tgUser.first)} · id ${tgUser.id}` : '',
+    `🕐 ${kyivTime()}`
   ]);
   const NEW_STATE = { status: 'new', ttn: null, paid: false };
   return [blocks([`${isRequest ? '📝 <b>НОВАЯ ЗАЯВКА</b>' : '🛍 <b>НОВЫЙ ЗАКАЗ</b>'} · <code>${orderNumber}</code>`, mismatch ? '⚠️ <i>Сумма пересчитана по каталогу</i>' : '']), goods, delivery, moneyBlock].filter(Boolean).join('\n\n') + S.statusBlock(NEW_STATE);
@@ -167,7 +174,13 @@ module.exports = async function handler(req, res) {
     // Суммы считаем сами
     const subtotal = items.reduce((s, i) => s + i.unit * i.qty, 0);
     const shippingCost = Math.min(Math.max(Number(o.shippingCost) || 0, 0), MAX_SHIPPING_UAH);
-    const total = subtotal + shippingCost;
+    // Скидки и бонусы (если база недоступна — заказ всё равно уходит, просто без скидок)
+    let tgUser = null, q = NO_DISCOUNT;
+    try {
+      tgUser = o.tgInitData ? L.verifyInitData(String(o.tgInitData)) : null;
+      q = await L.quote({ tgUser, promoCode: o.promo, useBonus: Boolean(o.useBonus) && !isRequest, goods: subtotal });
+    } catch (e) { console.error('loyalty quote failed:', e.message); q = NO_DISCOUNT; }
+    const total = subtotal - q.discount - q.bonusUse + shippingCost;
     const mismatch =
       Number(o.subtotal) !== subtotal ||
       Number(o.total) !== total ||
@@ -175,7 +188,7 @@ module.exports = async function handler(req, res) {
 
     const orderNumber = makeOrderNumber();
     const d = o.delivery && typeof o.delivery === 'object' ? o.delivery : {};
-    const message = buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total });
+    const message = buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total, q, tgUser });
     const ORDER_BUTTONS = S.keyboard({ status: 'new', ttn: null, paid: false });
     const sendText = async (text, withButtons = true) => {
       const payload = { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true };
@@ -200,6 +213,8 @@ module.exports = async function handler(req, res) {
       const err = await sendReceipt({ token, chatId, buf: receiptBuf, kind: receiptKind, orderNumber, caption: `🧾 <b>Чек</b> · <code>${orderNumber}</code>`, replyTo: r.result.message_id });
       if (err) await sendText(`⚠️ Чек к заказу <code>${orderNumber}</code> не загрузился — запросите его у клиента`, false);
     }
+    if (tgUser || q.promo) try { await L.commitOrder({ orderNumber, tgUser, q, goods: subtotal, phone: d.phone }); }
+    catch (e) { console.error('loyalty commit failed:', e.message); }
     return res.status(200).json({ ok: true, orderNumber });
   } catch (e) {
     console.error(e);
