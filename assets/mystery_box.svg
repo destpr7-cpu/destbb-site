@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1250" width="1000" height="1250">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#151515"/>
+      <stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b2b2b"/>
+      <stop offset="1" stop-color="#151515"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="1" stop-color="#0c0c0c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1250" fill="url(#bg)"/>
+  <!-- коробка -->
+  <polygon points="500,330 830,470 500,610 170,470" fill="url(#lid)" stroke="#3a3a3a" stroke-width="3"/>
+  <polygon points="170,470 500,610 500,960 170,820" fill="url(#side)" stroke="#333" stroke-width="3"/>
+  <polygon points="830,470 500,610 500,960 830,820" fill="#101010" stroke="#333" stroke-width="3"/>
+  <!-- красная лента -->
+  <polygon points="650,394 680,407 350,547 320,533" fill="#b3121b"/>
+  <polygon points="320,533 350,547 350,897 320,883" fill="#8e0e15"/>
+  <!-- знак вопроса на правой грани -->
+  <text x="0" y="70" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="230" fill="#ffffff" transform="translate(665 715) matrix(1 -0.424 0 1 0 0)">?</text>
+  <text x="500" y="1075" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="64" letter-spacing="14" fill="#ffffff">MYSTERY BOX</text>
+  <text x="500" y="1140" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" letter-spacing="10" fill="#9a9a9a">DEST BB · СЛУЧАЙНЫЙ ШАРФ</text>
+</svg>
