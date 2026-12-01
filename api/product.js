@@ -5,8 +5,7 @@ const PRODUCTS = {
   scarfhinge:   { name: 'DESIGNER SCARF «UNTITLED»', price: '775 грн / $17 (вместо 888 грн) · BLACK DECEMBER', image: '/assets/scarf_untitled_1.png',    desc: '205×21 см. 100% Acrylic.' },
   redline:      { name: 'LONGSLEEVE «REDLINE»',      price: '1 720 грн / $38 (вместо 1 999 грн) · BLACK DECEMBER', image: '/assets/redline_main.webp',     desc: 'Лонгслив dest.bb.' },
   jesus:        { name: 'LONGSLEEVE «JESUS»',        price: '1 520 грн / $33 (вместо 1 888 грн) · BLACK DECEMBER', image: '/assets/jesus_1.jpg',           desc: 'Лонгслив dest.bb.' },
-  'great-schema': { name: 'SCARF «GREAT SCHEMA»',    price: '888 грн / $20 (вместо 999 грн) · BLACK DECEMBER', image: '/assets/great_schema_1.jpg',      desc: 'Шарф dest.bb.' },
-  mystery:      { name: 'MYSTERY BOX · случайный шарф', price: '599 грн / $13 (вместо 775 грн)', image: '/assets/mystery_box.png', desc: 'Один случайный шарф DEST BB. 205×21 см.' }
+  'great-schema': { name: 'SCARF «GREAT SCHEMA»',    price: '888 грн / $20 (вместо 999 грн) · BLACK DECEMBER', image: '/assets/great_schema_1.jpg',      desc: 'Шарф dest.bb.' }
 };
 PRODUCTS.scarf = PRODUCTS['great-schema'];
 

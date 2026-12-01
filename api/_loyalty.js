@@ -7,7 +7,7 @@ const db = require('./_db');
 // ---------- Настройки программы ----------
 const REF_PCT = 10;          // скидка новичку по ссылке друга (на первый заказ)
 const DISC_ORDER = 5;        // +% личной скидки за каждый отправленный заказ
-const DISC_FRIEND = 2;       // +% тому, чей друг сделал первый заказ
+const DISC_FRIEND = 5;       // +% тому, чей друг сделал первый заказ
 const DISC_CAP = 20;         // потолок личной скидки
 const TASKS = {
   tg: { pct: 1, title: 'Подписка на Telegram-канал', url: 'https://t.me/dest_bb', channel: '@dest_bb' },
@@ -165,7 +165,7 @@ async function notify(tgId, text, extra = {}) {
   } catch { return false; }
 }
 
-// Заказ помечен «🟢 Отправлено»: +5% покупателю, +2% пригласившему (один раз за друга)
+// Заказ помечен «🟢 Отправлено»: +5% покупателю, +5% пригласившему (один раз за друга)
 async function awardOrder(orderNumber) {
   if (!db.enabled() || !orderNumber) return null;
   const okey = `order:${orderNumber}`;
