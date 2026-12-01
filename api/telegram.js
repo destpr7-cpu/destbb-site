@@ -135,13 +135,14 @@ module.exports = async function handler(req, res) {
       if (action === 'unpaid') { state.paid = false; toast = '💸 Отметка снята'; }
 
       const r = await renderOrder(token, msg, state);
+      if (r.ok) { try { await L.syncOrder(((msg.caption ?? msg.text ?? '').match(/DB-[\dA-Z-]+/) || [])[0], state); } catch (e) { console.error('sync failed:', e.message); } }
       // Отправлено → кешбэк покупателю и бонус пригласившему (один раз на заказ)
       if (r.ok && action === 'sent') {
         try {
           const num = ((msg.caption ?? msg.text ?? '').match(/DB-[\dA-Z-]+/) || [])[0];
           const a = await L.awardOrder(num);
-          if (a && !a.already && (a.cashback || a.refReward)) {
-            toast += ` · кешбэк ${a.cashback}` + (a.refReward ? ` · +${a.refReward} пригласившему` : '');
+          if (a && !a.already) {
+            toast += ` · скидка клиента ${a.buyerTotal}%` + (a.refAdd ? ` · +${a.refAdd}% пригласившему` : '');
           }
           if (a && a.refBlocked) toast += ' · реф. бонус не дан (тот же телефон)';
         } catch (e) { console.error('award failed:', e.message); }
@@ -179,6 +180,7 @@ module.exports = async function handler(req, res) {
           else if (mr.error) state.mail = 'failed';
         }
         const r = await renderOrder(token, order, state);
+        if (r.ok) { try { await L.syncOrder(((order.caption ?? order.text ?? '').match(/DB-[\dA-Z-]+/) || [])[0], state); } catch (e) { console.error('sync failed:', e.message); } }
         if (r.ok && await removeMsg(token, m)) return res.status(200).end();
         const reacted = await react(token, m, r.ok ? '👌' : '🤷');
         if (!reacted) {

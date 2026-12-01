@@ -1,4 +1,4 @@
-// api/loyalty.js — для сайта: бонусы/реф. скидка пользователя Telegram и проверка промокода.
+// api/loyalty.js — для сайта: проверка промокода (и личной/реф. скидки, если сайт открыт из Telegram).
 // POST { initData?, promo?, goods } → расчёт скидок. Цены и суммы всё равно перепроверяет /api/order.
 
 const L = require('./_loyalty');
@@ -23,16 +23,14 @@ module.exports = async function handler(req, res) {
     const tgUser = b.initData ? L.verifyInitData(String(b.initData)) : null;
     if (tgUser) await L.ensureUser(tgUser, null);
     const goods = Math.min(Math.max(Number(b.goods) || 0, 0), 200000);
-    const q = await L.quote({ tgUser, promoCode: b.promo, useBonus: true, goods });
+    const q = await L.quote({ tgUser, promoCode: b.promo, goods });
     const promoAsked = L.cleanCode(b.promo);
+    // Сайт: только промокод (+ личная/реф. скидка, если сайт открыт из Telegram). Бонусов больше нет.
     return res.status(200).json({
-      ok: true, enabled: true,
-      tg: Boolean(tgUser), first: tgUser ? tgUser.first : '',
-      balance: q.balance, bonusMax: q.bonusMax,
-      refPct: q.refPct,
+      ok: true, enabled: true, tg: false,
+      balance: 0, bonusMax: 0, refPct: q.refPct, personal: q.personal,
       promo: q.promo, promoInvalid: Boolean(promoAsked && !q.promo),
-      pct: q.pct, discount: q.discount, source: q.source,
-      cashbackPct: L.CASHBACK_PCT, maxShare: L.MAX_BONUS_SHARE
+      pct: q.pct, discount: q.discount, source: q.source
     });
   } catch (e) {
     console.error('loyalty:', e.message);

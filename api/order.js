@@ -1,7 +1,7 @@
 // api/order.js — Vercel serverless function (CommonJS)
 const crypto = require('crypto');
 const S = require('./_orderStatus'); // кнопки и статусы заказа в Telegram
-const L = require('./_loyalty');      // бонусы, рефералка, промокоды
+const L = require('./_loyalty');      // личная скидка, рефералка, промокоды
 
 // ---------- Настройки ----------
 const USD_RATE = 45.5;
@@ -110,8 +110,7 @@ function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o
     isRequest ? '' : `💳 <b>Оплата</b> · ${esc(paymentNames[o.payment] || 'Не указано')}`,
     !isRequest && showDetails ? `🔑 <code>${esc(details)}</code>` : '',
     `🧾 Товары: ${priceLabel(subtotal)}`,
-    q.discount ? `🏷 Скидка ${q.pct}% (${q.source === 'promo' ? 'промокод ' + esc(q.promo.code) : 'реф. ссылка, 1-й заказ'}): −${priceLabel(q.discount)}` : '',
-    q.bonusUse ? `💰 Бонусами: −${priceLabel(q.bonusUse)}` : '',
+    q.discount ? `🏷 Скидка ${q.pct}% (${q.source === 'promo' ? 'промокод ' + esc(q.promo.code) : q.source === 'ref' ? 'реф. ссылка, 1-й заказ' : 'личная скидка'}): −${priceLabel(q.discount)}` : '',
     shippingCost ? `🚚 Доставка: ${priceLabel(shippingCost)}${isUa ? ' · оплачена сразу' : ''}` : (isUa ? '🚚 Доставка: оплата при получении' : ''),
     `💰 <b>${isRequest ? 'ИТОГО (ориентировочно)' : 'ИТОГО К ОПЛАТЕ'}: ${priceLabel(total)}</b>`,
     isRequest ? '' : '🧾 Чек прикреплён',
@@ -178,7 +177,7 @@ module.exports = async function handler(req, res) {
     let tgUser = null, q = NO_DISCOUNT;
     try {
       tgUser = o.tgInitData ? L.verifyInitData(String(o.tgInitData)) : null;
-      q = await L.quote({ tgUser, promoCode: o.promo, useBonus: Boolean(o.useBonus) && !isRequest, goods: subtotal });
+      q = await L.quote({ tgUser, promoCode: o.promo, goods: subtotal });
     } catch (e) { console.error('loyalty quote failed:', e.message); q = NO_DISCOUNT; }
     const total = subtotal - q.discount - q.bonusUse + shippingCost;
     const mismatch =
@@ -213,9 +212,11 @@ module.exports = async function handler(req, res) {
       const err = await sendReceipt({ token, chatId, buf: receiptBuf, kind: receiptKind, orderNumber, caption: `🧾 <b>Чек</b> · <code>${orderNumber}</code>`, replyTo: r.result.message_id });
       if (err) await sendText(`⚠️ Чек к заказу <code>${orderNumber}</code> не загрузился — запросите его у клиента`, false);
     }
-    if (tgUser || q.promo) try { await L.commitOrder({ orderNumber, tgUser, q, goods: subtotal, phone: d.phone }); }
+    const itemsText = items.map(i => `${i.name.replace(/ ·.*$/, '')}${i.size && !/см/.test(i.size) ? ' ' + i.size : ''} ×${i.qty}`).join(', ');
+    const shipLabel = isUa ? 'Новая почта, Украина' : (d.type === 'nova' ? 'Nova Post, ' : 'Почта, ') + clip(d.country, 40);
+    if (tgUser || q.promo) try { await L.commitOrder({ orderNumber, tgUser, q, goods: subtotal, total, phone: d.phone, itemsText, shipLabel }); }
     catch (e) { console.error('loyalty commit failed:', e.message); }
-    return res.status(200).json({ ok: true, orderNumber });
+    return res.status(200).json({ ok: true, orderNumber, total, discount: q.discount, pct: q.pct });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: 'Ошибка сервера, попробуйте ещё раз или напишите в Telegram' });

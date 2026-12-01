@@ -1,7 +1,7 @@
 // api/shop.js — webhook бота для покупателей (SHOP_BOT_TOKEN).
 //
 // Покупатели:  /start (в т.ч. по реф. ссылке ?start=ref_<id>), кнопка «🛍 Магазин» (Mini App = сайт),
-//              «💰 Мои бонусы», «👥 Пригласить друга».
+//              «🔥 Моя скидка», «👥 Пригласить друга».
 // Админ:       /admin — список команд (промокоды, бонусы, рассылка, розыгрыш, статистика).
 //
 // После деплоя один раз открыть: https://destbb.com/api/shop?setup=1
@@ -11,7 +11,7 @@ const db = require('./_db');
 const L = require('./_loyalty');
 
 const SITE = process.env.SITE_URL || 'https://destbb.com';
-const APP_URL = SITE + '/?tg=1';
+const APP_URL = SITE + '/app';
 
 async function tg(method, payload) {
   const r = await fetch(`https://api.telegram.org/bot${process.env.SHOP_BOT_TOKEN}/${method}`, {
@@ -40,8 +40,8 @@ const num = L.num;
 
 const MAIN_KB = {
   keyboard: [
-    [{ text: '🛍 Магазин', web_app: { url: APP_URL } }],
-    [{ text: '💰 Мои бонусы' }, { text: '👥 Пригласить друга' }]
+    [{ text: '🛍 Открыть магазин', web_app: { url: APP_URL } }],
+    [{ text: '🔥 Моя скидка' }, { text: '👥 Пригласить друга' }]
   ],
   resize_keyboard: true, is_persistent: true
 };
@@ -59,27 +59,30 @@ async function sendWelcome(chatId, first, referred) {
   const lines = [
     `Привет${first ? ', ' + esc(first) : ''}! Это магазин <b>DEST BB</b> 🖤`,
     '',
-    '🛍 Жми «Магазин» — каталог откроется прямо в Telegram.',
-    `💰 С каждого заказа — <b>${L.CASHBACK_PCT}% бонусами</b> на следующие покупки.`,
-    `👥 Приглашай друзей: им <b>−${L.REF_PCT}%</b> на первый заказ, тебе <b>${L.REF_REWARD} бонусов</b> и билет в розыгрыш.`
+    '🛍 Жми «Открыть магазин» — каталог, корзина и оформление прямо в Telegram.',
+    '',
+    '🔥 <b>Личная скидка копится навсегда:</b>',
+    `• каждый отправленный заказ — +${L.DISC_ORDER}%`,
+    `• подписка на Telegram и Instagram — по +1%`,
+    `• друг купил по твоей ссылке — +${L.DISC_FRIEND}%`,
+    `до ${L.DISC_CAP}% на всё.`
   ];
-  if (referred) lines.push('', `🎁 Ты пришёл по ссылке друга — на первый заказ у тебя <b>−${L.REF_PCT}%</b>. Скидка применится сама, если оформлять через кнопку «Магазин».`);
+  if (referred) lines.push('', `🎁 Ты пришёл по ссылке друга — на первый заказ у тебя <b>−${L.REF_PCT}%</b>. Применится сама в магазине.`);
   return say(chatId, lines.join('\n'), { reply_markup: MAIN_KB });
 }
 
 async function sendBonus(chatId, id) {
   const u = await L.getUser(id);
-  const tickets = num(await db.cmd('HGET', 'raffle:tickets', String(id)));
+  const disc = Math.min(num(u.disc), L.DISC_CAP);
   const lines = [
-    `💰 Бонусов: <b>${num(u.balance)}</b> (1 бонус = 1 грн)`,
+    `🔥 Твоя личная скидка: <b>${disc}%</b> из ${L.DISC_CAP}%`,
     `📦 Заказов: ${num(u.orders)}`,
     `👥 Приглашено: ${num(u.invited)} · купили: ${num(u.refPaidCount)}`,
-    `🎟 Билетов в розыгрыш: ${tickets}`,
     '',
-    `Бонусами можно оплатить до ${Math.round(L.MAX_BONUS_SHARE * 100)}% суммы товаров — галочка появится при оформлении в «Магазине».`
+    'Задания и прогресс — во вкладке «Скидка» в магазине.'
   ];
-  if (u.ref && !u.refUsed && num(u.orders) === 0) lines.push(`🎁 У тебя есть скидка −${L.REF_PCT}% на первый заказ.`);
-  return say(chatId, lines.join('\n'), { reply_markup: MAIN_KB });
+  if (u.ref && !u.refUsed && num(u.orders) === 0) lines.push(`🎁 На первый заказ у тебя −${L.REF_PCT}% по ссылке друга.`);
+  return say(chatId, lines.join('\n'), { reply_markup: { inline_keyboard: [[{ text: '🔥 Открыть «Скидка»', web_app: { url: APP_URL + '?tab=discount' } }]] } });
 }
 
 async function sendRef(chatId, id) {
@@ -91,7 +94,7 @@ async function sendRef(chatId, id) {
     `<code>${esc(link)}</code>`,
     '',
     `Друг получает <b>−${L.REF_PCT}%</b> на первый заказ.`,
-    `Ты получаешь <b>${L.REF_REWARD} бонусов</b> и 🎟 билет в розыгрыш, когда его заказ отправят.`
+    `Ты получаешь <b>+${L.DISC_FRIEND}% к личной скидке</b> и 🎟 билет в розыгрыш, когда его первый заказ отправят.`
   ].join('\n'), { reply_markup: { inline_keyboard: [[{ text: '📤 Отправить другу', url: share }]] } });
 }
 
@@ -104,7 +107,7 @@ const ADMIN_HELP = [
   '/promos — список промокодов',
   '/delpromo КОД — удалить промокод',
   '/user ID — инфо о покупателе',
-  '/addbonus ID СУММА — начислить (или с минусом — списать)',
+  '/adddisc ID ПРОЦЕНТ — добавить (или с минусом — убрать) личную скидку',
   '/broadcast — ответь этой командой на любое сообщение, чтобы разослать его всем',
   '/raffle — разыграть приз среди билетов',
   '/raffle_reset — обнулить билеты',
@@ -162,21 +165,23 @@ async function handleAdmin(m, cmd, args) {
     if (!u.created) return say(chatId, 'Такого пользователя нет в боте');
     return say(chatId, [
       `👤 ${esc(u.first || '')} ${u.username ? '@' + esc(u.username) : ''} · <code>${id}</code>`,
-      `💰 Бонусов: ${num(u.balance)}`, `📦 Заказов: ${num(u.orders)} · на ${num(u.spent)} грн`,
+      `🔥 Личная скидка: ${num(u.disc)}%`, `📦 Заказов: ${num(u.orders)} · на ${num(u.spent)} грн`,
+      `✅ Задания: TG ${u.task_tg ? 'да' : 'нет'} · IG ${u.task_ig ? 'да' : 'нет'}`,
       `👥 Пригласил: ${num(u.invited)} · купили: ${num(u.refPaidCount)}`,
       u.ref ? `↪️ Пришёл по ссылке <code>${esc(u.ref)}</code>${u.refPaid === 'blocked' ? ' (бонус другу не начислен — тот же телефон)' : ''}` : ''
     ].filter(Boolean).join('\n'));
   }
 
-  if (cmd === '/addbonus') {
+  if (cmd === '/adddisc') {
     const id = String(args[0] || '').replace(/\D/g, '');
     const amount = Math.round(num(args[1]));
-    if (!id || !amount) return say(chatId, 'Формат: <code>/addbonus ID СУММА</code> (можно с минусом)');
+    if (!id || !amount) return say(chatId, 'Формат: <code>/adddisc ID ПРОЦЕНТ</code> (можно с минусом)');
     const u = await L.getUser(id);
     if (!u.created) return say(chatId, 'Такого пользователя нет в боте');
-    const bal = await db.cmd('HINCRBY', `u:${id}`, 'balance', String(amount));
-    if (amount > 0) await L.notify(id, `🎁 Тебе начислено <b>${amount} бонусов</b> от DEST BB. Баланс: ${bal}`);
-    return say(chatId, `✅ Баланс ${id}: ${bal}`);
+    const next = Math.max(0, Math.min(L.DISC_CAP, num(u.disc) + amount));
+    await db.cmd('HSET', `u:${id}`, 'disc', String(next));
+    if (amount > 0) await L.notify(id, `🎁 DEST BB поднял твою личную скидку до <b>${next}%</b>`);
+    return say(chatId, `✅ Скидка ${id}: ${next}%`);
   }
 
   if (cmd === '/broadcast') {
@@ -236,10 +241,10 @@ module.exports = async function handler(req, res) {
       out.menu = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Магазин', web_app: { url: APP_URL } } });
       out.commands = await tg('setMyCommands', { commands: [
         { command: 'start', description: 'Открыть магазин' },
-        { command: 'bonus', description: 'Мои бонусы' },
+        { command: 'discount', description: 'Моя скидка' },
         { command: 'ref', description: 'Пригласить друга' }
       ] });
-      out.description = await tg('setMyDescription', { description: `DEST BB — шарфы и лонгсливы. Заказ прямо в Telegram, ${L.CASHBACK_PCT}% кешбэк бонусами, −${L.REF_PCT}% по ссылке друга.` });
+      out.description = await tg('setMyDescription', { description: `DEST BB — шарфы и лонгсливы. Заказ прямо в Telegram и личная скидка до ${L.DISC_CAP}%, которая растёт с каждым заказом.` });
       out.short = await tg('setMyShortDescription', { short_description: 'Магазин DEST BB: шарфы и лонгсливы 🖤' });
       out.db = db.enabled();
       out.username = await botUsername();
@@ -291,7 +296,7 @@ module.exports = async function handler(req, res) {
 
     if (cmd === '/myid') { await say(m.chat.id, `Твой ID: <code>${id}</code>`); return res.status(200).end(); }
 
-    if (admins.has(id) && cmd.startsWith('/') && cmd !== '/start' && cmd !== '/bonus' && cmd !== '/ref') {
+    if (admins.has(id) && cmd.startsWith('/') && cmd !== '/start' && cmd !== '/bonus' && cmd !== '/discount' && cmd !== '/ref') {
       const r = await handleAdmin(m, cmd, args);
       if (r) return res.status(200).end();
     }
@@ -302,14 +307,14 @@ module.exports = async function handler(req, res) {
       const refId = payload.startsWith('ref_') ? payload.slice(4) : null;
       const { referred } = await L.ensureUser(profile, refId);
       await sendWelcome(m.chat.id, profile.first, referred);
-      if (referred) await L.notify(refId, `👥 По твоей ссылке пришёл ${esc(profile.first || 'новый покупатель')}! Когда его заказ отправят — получишь ${L.REF_REWARD} бонусов.`);
+      if (referred) await L.notify(refId, `👥 По твоей ссылке пришёл ${esc(profile.first || 'новый покупатель')}! Когда его первый заказ отправят — твоя скидка вырастет на ${L.DISC_FRIEND}%.`);
       return res.status(200).end();
     }
     await L.ensureUser(profile, null);
-    if (cmd === '/bonus' || text === '💰 Мои бонусы') { await sendBonus(m.chat.id, id); return res.status(200).end(); }
+    if (cmd === '/bonus' || cmd === '/discount' || text === '🔥 Моя скидка' || text === '💰 Мои бонусы') { await sendBonus(m.chat.id, id); return res.status(200).end(); }
     if (cmd === '/ref' || text === '👥 Пригласить друга') { await sendRef(m.chat.id, id); return res.status(200).end(); }
 
-    await say(m.chat.id, 'Жми «🛍 Магазин», чтобы открыть каталог 👇\nПо вопросам заказа — Instagram dest.bb', { reply_markup: MAIN_KB });
+    await say(m.chat.id, 'Жми «🛍 Открыть магазин», чтобы открыть каталог 👇\nПо вопросам заказа — Instagram dest.bb', { reply_markup: MAIN_KB });
     return res.status(200).end();
   } catch (e) {
     console.error('shop bot:', e);
