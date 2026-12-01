@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/app",
+      "destination": "/app.html"
+    },
+    {
       "source": "/products/:slug([a-z0-9-]+)",
       "has": [
         {
@@ -47,5 +51,22 @@
     "api/shop.js": {
       "maxDuration": 60
     }
+  },
+  "images": {
+    "sizes": [
+      160,
+      480,
+      640,
+      1080
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2592000,
+    "localPatterns": [
+      {
+        "pathname": "^/assets/.*$"
+      }
+    ]
   }
 }
