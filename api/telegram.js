@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const S = require('./_orderStatus');
 const { sendTrackingMail } = require('./_mailer');
 const L = require('./_loyalty');
+const db = require('./_db');
 
 const CAPTION_LIMIT = 1024;
 const TEXT_LIMIT = 4096;
@@ -34,30 +35,82 @@ function isOrderMessage(msg) {
   return typeof text === 'string' && /DB-[\dA-Z-]+/.test(text) && /(ЗАКАЗ|ЗАЯВКА)/.test(text);
 }
 
+// ---------- Картинка заказа: чек ↔ плашка «ТТН СОЗДАН / ОТПРАВЛЕНО» ----------
+// Оригинал чека запоминаем в базе, чтобы вернуть его, если статус откатили, и показать по кнопке «🧾».
+const SITE = process.env.SITE_URL || 'https://destbb.com';
+const mediaKey = msg => `omedia:${msg.chat.id}:${msg.message_id}`;
+function mediaOf(msg) {
+  if (Array.isArray(msg.photo) && msg.photo.length) return { type: 'photo', file_id: msg.photo[msg.photo.length - 1].file_id };
+  if (msg.document) return { type: 'document', file_id: msg.document.file_id };
+  return null;
+}
+async function getMediaRec(msg) {
+  if (!db.enabled()) return null;
+  try { const v = await db.cmd('GET', mediaKey(msg)); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+async function setMediaRec(msg, rec) {
+  if (!db.enabled()) return;
+  try { await db.cmd('SET', mediaKey(msg), JSON.stringify(rec), 'EX', String(365 * 24 * 3600)); } catch (e) { console.error('media rec:', e.message); }
+}
+const badgeKey = state => (state.status === 'sent' || (state.status === 'track' && state.ttn)) ? `${state.status}:${state.ttn || ''}` : null;
+const badgeUrl = state => `${SITE}/api/badge?s=${state.status === 'sent' ? 'sent' : 'track'}&t=${encodeURIComponent(state.ttn || '')}&v=2`;
+
 // Перерисовать заказ с новым состоянием
 async function renderOrder(token, msg, state) {
   const isCaption = typeof msg.caption === 'string';
   const plain = isCaption ? msg.caption : msg.text;
   const ents = isCaption ? msg.caption_entities : msg.entities;
-  const base = S.stripStatusHtml(S.entitiesToHtml(plain, ents));
+  const base = S.unwrapHtml(S.stripStatusHtml(S.entitiesToHtml(plain, ents)));
   const limit = isCaption ? CAPTION_LIMIT : TEXT_LIMIT;
 
-  let html = base + S.statusBlock(state);
+  // Медиа: решаем, нужна ли плашка вместо чека
+  const cur = mediaOf(msg);
+  let rec = cur ? await getMediaRec(msg) : null;
+  const want = cur && db.enabled() ? badgeKey(state) : null;
+  if (cur && want && !rec) { rec = { type: cur.type, file_id: cur.file_id, badge: null }; await setMediaRec(msg, rec); }
+  const showReceipt = Boolean(rec && (rec.badge || want));
+
+  let html = S.wrapHtml(base, state) + S.statusBlock(state);
+  if (visibleLen(html) > limit) html = S.wrapHtml(base, state) + S.statusBlock(state, true);
   if (visibleLen(html) > limit) html = base + S.statusBlock(state, true);
-  const reply_markup = S.keyboard(state);
-  const common = { chat_id: msg.chat.id, message_id: msg.message_id, parse_mode: 'HTML', reply_markup };
+  const reply_markup = S.keyboard(state, { receipt: showReceipt });
+  const common = { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup };
 
   if (visibleLen(html) > limit) {
-    // Текст не влезает даже в коротком виде — обновим хотя бы кнопки
-    await tg(token, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup });
+    await tg(token, 'editMessageReplyMarkup', common);
     return { ok: false, tooLong: true };
   }
-  const j = isCaption
-    ? await tg(token, 'editMessageCaption', { ...common, caption: html })
-    : await tg(token, 'editMessageText', { ...common, text: html, disable_web_page_preview: true });
+
+  let j;
+  const curBadge = rec ? rec.badge : null;
+  if (cur && rec && want !== curBadge) {
+    // Меняем картинку: плашка или обратно оригинальный чек
+    const media = want
+      ? { type: 'photo', media: badgeUrl(state), caption: html, parse_mode: 'HTML' }
+      : { type: rec.type, media: rec.file_id, caption: html, parse_mode: 'HTML' };
+    j = await tg(token, 'editMessageMedia', { ...common, media });
+    if (j.ok) { rec.badge = want; await setMediaRec(msg, rec); }
+    else {
+      console.log('[bot] media edit failed:', j.description);
+      j = await tg(token, 'editMessageCaption', { ...common, caption: html, parse_mode: 'HTML' });
+    }
+  } else {
+    j = isCaption
+      ? await tg(token, 'editMessageCaption', { ...common, caption: html, parse_mode: 'HTML' })
+      : await tg(token, 'editMessageText', { ...common, text: html, parse_mode: 'HTML', disable_web_page_preview: true });
+  }
   if (!j.ok && /not modified/i.test(j.description || '')) return { ok: true };
   if (!j.ok) console.log('[bot] edit failed:', j.description);
   return { ok: !!j.ok, error: j.description };
+}
+
+// Прислать оригинальный чек ответом на заказ (кнопка «🧾 Показать чек»)
+async function sendReceipt(token, msg) {
+  const rec = await getMediaRec(msg);
+  if (!rec) return false;
+  const method = rec.type === 'document' ? 'sendDocument' : 'sendPhoto';
+  const j = await tg(token, method, { chat_id: msg.chat.id, [rec.type === 'document' ? 'document' : 'photo']: rec.file_id, reply_to_message_id: msg.message_id, caption: '🧾 Чек к заказу' });
+  return !!j.ok;
 }
 
 // Удаляем твоё сообщение с треком, чтобы не было мусора (бот и так вписал ТТН в заказ)
@@ -127,6 +180,11 @@ module.exports = async function handler(req, res) {
           callback_query_id: cq.id, show_alert: true,
           text: '↩️ Свайпни этот заказ (ответить) и пришли номер ТТН одним сообщением.'
         });
+        return res.status(200).end();
+      }
+      if (action === 'receipt') {
+        const ok = await sendReceipt(token, msg);
+        await tg(token, 'answerCallbackQuery', { callback_query_id: cq.id, text: ok ? '🧾 Чек отправлен ниже' : 'Чек не найден', show_alert: !ok });
         return res.status(200).end();
       }
       if (action === 'sent') { state.status = 'sent'; toast = '🟢 Отправлено'; }
