@@ -58,7 +58,7 @@ function statusBlock(state, compact = false) {
   ].join('');
 }
 
-function keyboard(state) {
+function keyboard(state, opts = {}) {
   return {
     inline_keyboard: [
       [
@@ -71,9 +71,30 @@ function keyboard(state) {
         state.paid
           ? { text: '💸 Доставка оплачена ✅', callback_data: 'st:unpaid' }
           : { text: '💸 Доставка оплачена', callback_data: 'st:paid' }
-      ]
+      ],
+      ...(opts.receipt ? [[{ text: '🧾 Показать чек', callback_data: 'st:receipt' }]] : [])
     ]
   };
+}
+
+// Крупная строка сверху, когда трек создан / посылка отправлена.
+// Сам заказ при этом сворачивается в раскрывающуюся цитату.
+const HEAD_RE = /^(?:<[^>]+>)*(?:🟡|🟢)[^\n]*?(?:ТТН СОЗДАН|ПОСЫЛКА ОТПРАВЛЕНА)[^\n]*\n\n/;
+function headerHtml(state) {
+  if (state.status === 'sent') return `🟢 <b>ПОСЫЛКА ОТПРАВЛЕНА${state.ttn ? ' · ТТН <code>' + escHtml(state.ttn) + '</code>' : ''}</b>\n\n`;
+  if (state.status === 'track' && state.ttn) return `🟡 <b>ТТН СОЗДАН · <code>${escHtml(state.ttn)}</code></b>\n\n`;
+  return '';
+}
+// Снимаем шапку и сворачивание, получаем «чистый» текст заказа
+function unwrapHtml(html) {
+  html = html.replace(HEAD_RE, '');
+  const open = '<blockquote expandable>', close = '</blockquote>';
+  if (html.startsWith(open) && html.endsWith(close) && html.indexOf(open, 1) < 0) html = html.slice(open.length, -close.length);
+  return html;
+}
+function wrapHtml(base, state) {
+  const head = headerHtml(state);
+  return head ? head + '<blockquote expandable>' + base.replace(/<\/?blockquote[^>]*>/g, '') + '</blockquote>' : base;
 }
 
 // Telegram отдаёт текст + entities, а не HTML. Собираем HTML обратно,
@@ -91,6 +112,7 @@ function entitiesToHtml(text, entities) {
       case 'code': return ['<code>', '</code>'];
       case 'pre': return ['<pre>', '</pre>'];
       case 'blockquote': return ['<blockquote>', '</blockquote>'];
+      case 'expandable_blockquote': return ['<blockquote expandable>', '</blockquote>'];
       case 'text_link': return [`<a href="${escHtml(e.url).replace(/"/g, '&quot;')}">`, '</a>'];
       default: return null;
     }
@@ -120,4 +142,4 @@ function stripStatusHtml(html) {
   return i >= 0 ? html.slice(0, i) : html;
 }
 
-module.exports = { STATUS, MARK, carrierOf, extractTtn, parseState, statusBlock, keyboard, entitiesToHtml, stripStatusHtml };
+module.exports = { STATUS, MARK, carrierOf, extractTtn, parseState, statusBlock, keyboard, entitiesToHtml, stripStatusHtml, headerHtml, unwrapHtml, wrapHtml };
