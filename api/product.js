@@ -1,7 +1,7 @@
 // api/product.js — отдаёт страницу товара с тегами для превью ссылки (Instagram, Telegram и т.д.)
 const SITE = 'https://destbb.com';
 const PRODUCTS = {
-  scarf2r:      { name: 'DESIGNER SCARF «2R»',       price: '775 грн / $17 (вместо 888 грн) · BLACK DECEMBER', image: '/assets/scarf_2r_1.png',          desc: '100% Acrylic.' },
+  scarf2r:      { name: 'DESIGNER SCARF «2R»',       price: '775 грн / $17 (вместо 888 грн) · ПРЕДЗАКАЗ', image: '/assets/scarf_2r_1.png',          desc: '100% Acrylic.' },
   scarfhinge:   { name: 'DESIGNER SCARF «UNTITLED»', price: '775 грн / $17 (вместо 888 грн) · ПРЕДЗАКАЗ', image: '/assets/scarf_untitled_1.png',    desc: '100% Acrylic.' },
   redline:      { name: 'LONGSLEEVE «REDLINE»',      price: '1 720 грн / $38 (вместо 1 999 грн) · BLACK DECEMBER', image: '/assets/redline_main.webp',     desc: 'Лонгслив dest.bb.' },
   jesus:        { name: 'LONGSLEEVE «JESUS»',        price: '1 520 грн / $33 (вместо 1 888 грн) · BLACK DECEMBER', image: '/assets/jesus_1.jpg',           desc: 'Лонгслив dest.bb.' },
