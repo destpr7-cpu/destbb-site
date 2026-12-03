@@ -19,7 +19,7 @@ const VERCEL_PREVIEW = /^https:\/\/[a-z0-9-]+\.vercel\.app$/;
 const ONE = '190×21 см';
 const UPDATED_SCARF_SIZE = 'One size';
 const CATALOG = {
-  scarf2r:    { name: 'DESIGNER SCARF «2R»',        price: 775, sizes: [UPDATED_SCARF_SIZE] },
+  scarf2r:    { name: 'DESIGNER SCARF «2R» · ПРЕДЗАКАЗ', price: 775, sizes: [UPDATED_SCARF_SIZE] },
   scarfhinge: { name: 'DESIGNER SCARF «UNTITLED» · ПРЕДЗАКАЗ', price: 775, sizes: [UPDATED_SCARF_SIZE] },
   scarf:      { name: 'SCARF «GREAT SCHEMA» · ПРЕДЗАКАЗ', price: 888,  sizes: [ONE] },
   redline:    { name: 'LONGSLEEVE «REDLINE»',       price: 1720, sizes: ['S', 'M', 'L', 'XL'] },
