@@ -176,7 +176,7 @@ const P = {
   scarf2r:    { name: 'DESIGNER SCARF «2R»', price: 775, old: 888, sizes: ['One size'], cat: 'Шарф', preorder: true, imgs: ['/assets/scarf_2r_1.png', '/assets/scarf_2r_2.JPG', '/assets/scarf_2r_3.JPG', '/assets/scarf_2r_4.JPG'], desc: '100% Acrylic' },
   scarfhinge: { name: 'DESIGNER SCARF «UNTITLED»', price: 775, old: 888, sizes: ['One size'], cat: 'Шарф', preorder: true, imgs: ['/assets/scarf_untitled_1.png', '/assets/scarf_untitled_2.JPG', '/assets/scarf_untitled_3.JPG', '/assets/scarf_untitled_4.JPG'], desc: '100% Acrylic' },
   redline:    { name: 'LONGSLEEVE «REDLINE»', price: 1720, old: 1999, sizes: ['S', 'M', 'L', 'XL'], hints: { S: '150–165', M: '165–175', L: '175–185', XL: '185+' }, cat: 'Лонгслив', imgs: ['/assets/redline_main.webp', '/assets/redline_1.webp', '/assets/redline_2.webp', '/assets/redline_3.webp', '/assets/redline_size_chart.webp'], desc: 'Лонгслив DEST BB' },
-  jesus:      { name: 'LONGSLEEVE «JESUS»', price: 1520, old: 1888, sizes: ['S', 'M', 'L', 'XL', 'XXL'], soldOut: ['S'], hints: { S: '150–165', M: '165–175', L: '175–185', XL: '185+', XXL: '190+' }, cat: 'Лонгслив', imgs: ['/assets/jesus_1.jpg', '/assets/jesus_2.jpg', '/assets/jesus_0.jpg'], desc: 'Шелкотрафарет, трикотаж 200 г/м²' },
+  jesus:      { name: 'LONGSLEEVE «JESUS»', price: 1520, old: 1888, sizes: ['S', 'M', 'L', 'XL', 'XXL'], soldOut: ['S', 'M'], hints: { S: '150–165', M: '165–175', L: '175–185', XL: '185+', XXL: '190+' }, cat: 'Лонгслив', imgs: ['/assets/jesus_1.jpg', '/assets/jesus_2.jpg', '/assets/jesus_0.jpg'], desc: 'Шелкотрафарет, трикотаж 200 г/м²' },
   scarf:      { name: 'SCARF «GREAT SCHEMA»', price: 888, old: 999, sizes: ['190×21 см'], cat: 'Шарф', preorder: true, imgs: ['/assets/great_schema_1.jpg', '/assets/scarf_great_schema_2.jpg'], desc: '190×21 см · 100% акрил · предзаказ' }
 };
 const NOVA = [['PL','Польша',505],['MD','Молдова',505],['DE','Германия',950],['CZ','Чехия',950],['LT','Литва',950],['RO','Румыния',950],['SK','Словакия',950],['NL','Нидерланды',1050],['LV','Латвия',1115],['EE','Эстония',1115],['IT','Италия',1115],['FR','Франция',1365],['AT','Австрия',1365],['GB','Великобритания',1365],['ES','Испания',1365],['HU','Венгрия',1590]];
@@ -224,7 +224,7 @@ function openProduct(id) {
     <div class="price" style="margin:0 0 8px"><b style="font-size:20px">${money(p.price)}</b><s>${money(p.old)}</s></div>
     <div class="mut" style="font-size:13.5px">${esc(p.desc)}</div>
     ${p.sizes.length > 1 ? `<label class="l">Размер (рост, см)</label><div class="sizes">${p.sizes.map(s => { const off = (p.soldOut || []).includes(s); return `<button class="sz ${off ? 'off' : ''}" ${off ? 'disabled' : ''} onclick="pickSize(this,'${s}')">${s}<small>${off ? 'нет' : (p.hints && p.hints[s]) || ''}</small></button>` }).join('')}</div>` : ''}
-    <button class="btn acc block" style="margin-top:16px" onclick="addToCart('${id}')">${p.preorder ? 'В корзину · предзаказ' : 'В корзину'}</button>`);
+    <button class="btn acc block" style="margin-top:16px" onclick="addToCart('${id}')">${p.preorder ? 'В корзину · предзаказ' : 'В корзину'}</button>${p.preorder ? '<div class="mut" style="margin-top:10px;font-size:12px;text-align:center">ⓘ Сроки: <b style="color:#fff">В ЯНВАРЕ</b></div>' : ''}`);
 }
 function pickSize(el, s) { document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); el.classList.add('on'); pSel = s; haptic() }
 function addToCart(id) {
