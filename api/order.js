@@ -23,7 +23,7 @@ const CATALOG = {
   scarfhinge: { name: 'DESIGNER SCARF «UNTITLED» · ПРЕДЗАКАЗ', price: 775, sizes: [UPDATED_SCARF_SIZE] },
   scarf:      { name: 'SCARF «GREAT SCHEMA» · ПРЕДЗАКАЗ', price: 888,  sizes: [ONE] },
   redline:    { name: 'LONGSLEEVE «REDLINE»',       price: 1720, sizes: ['S', 'M', 'L', 'XL'] },
-  jesus:      { name: 'LONGSLEEVE «JESUS»',         price: 1520, sizes: ['M', 'L', 'XL', 'XXL'] } // S нет в наличии
+  jesus:      { name: 'LONGSLEEVE «JESUS»',         price: 1520, sizes: ['L', 'XL', 'XXL'] } // S и M нет в наличии
 };
 
 // ---------- Хелперы ----------
