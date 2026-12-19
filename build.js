@@ -1,0 +1,74 @@
+// build.js — вставляет товары из data/products.json в index.html (сайт) и app.html (Mini App).
+// Запускается на Vercel при каждом деплое (vercel.json → buildCommand), можно и вручную: node build.js
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+const START = '/*CMS-PRODUCTS*/', END = '/*/CMS-PRODUCTS*/';
+const CAT_LABEL = { scarf: 'Шарф', longsleeve: 'Лонгслив' };
+
+const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/products.json'), 'utf8'));
+const num = v => (v === '' || v == null ? 0 : Number(v) || 0);
+const arr = v => (Array.isArray(v) ? v.filter(x => x !== '' && x != null) : []);
+
+const seen = new Set();
+const items = (data.products || []).filter(p => {
+  if (!p || !p.id || p.hidden) return false;
+  if (!/^[a-z0-9-]+$/.test(p.id)) throw new Error(`Плохой id товара "${p.id}": только латиница, цифры и дефис`);
+  if (seen.has(p.id)) throw new Error(`Два товара с одинаковым id "${p.id}"`);
+  seen.add(p.id);
+  if (!num(p.price)) throw new Error(`У товара "${p.id}" не указана цена`);
+  if (!arr(p.images).length) throw new Error(`У товара "${p.id}" нет ни одного фото`);
+  if (!arr(p.sizes).length) throw new Error(`У товара "${p.id}" не указан ни один размер`);
+  return true;
+});
+
+const hintsOf = p => Object.fromEntries(arr(p.sizeHints).filter(h => h && h.size).map(h => [h.size, h.hint || '']));
+
+// Формат index.html
+const site = {};
+for (const p of items) {
+  const o = { name: p.name, price: num(p.price) };
+  if (num(p.salePrice) && num(p.salePrice) < num(p.price)) o.salePrice = num(p.salePrice);
+  o.tag = p.tag || '';
+  if (p.category) o.category = p.category;
+  if (p.preorder) o.preorder = true;
+  o.sizes = arr(p.sizes);
+  if (arr(p.soldOutSizes).length) o.soldOutSizes = arr(p.soldOutSizes);
+  const h = hintsOf(p); if (Object.keys(h).length) o.sizeHints = h;
+  o.images = arr(p.images);
+  if (p.sizeChart) o.sizeChart = p.sizeChart;
+  o.description = p.description || '';
+  site[p.id] = o;
+}
+
+// Формат app.html (Mini App)
+const app = {};
+for (const p of items) {
+  const sale = num(p.salePrice) && num(p.salePrice) < num(p.price);
+  const o = { name: p.name, price: sale ? num(p.salePrice) : num(p.price) };
+  if (sale) o.old = num(p.price);
+  o.sizes = arr(p.sizes);
+  if (arr(p.soldOutSizes).length) o.soldOut = arr(p.soldOutSizes);
+  const h = hintsOf(p);
+  if (Object.keys(h).length) o.hints = Object.fromEntries(Object.entries(h).map(([k, v]) => [k, String(v).replace(/\s*см\.?$/i, '').replace(/-/g, '–')]));
+  o.cat = CAT_LABEL[p.category] || 'Товар';
+  if (p.preorder) o.preorder = true;
+  o.imgs = arr(p.images).concat(p.sizeChart ? [p.sizeChart] : []);
+  o.desc = p.shortDescription || p.description || '';
+  app[p.id] = o;
+}
+
+const literal = obj => '{\n' + Object.entries(obj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}';
+
+function inject(file, obj) {
+  const f = path.join(ROOT, file);
+  const html = fs.readFileSync(f, 'utf8');
+  const a = html.indexOf(START), b = html.indexOf(END);
+  if (a < 0 || b < a) throw new Error(`В ${file} нет меток ${START} … ${END}`);
+  fs.writeFileSync(f, html.slice(0, a + START.length) + literal(obj) + html.slice(b));
+  console.log(`${file}: ${Object.keys(obj).length} товаров`);
+}
+
+inject('index.html', site);
+inject('app.html', app);
