@@ -16,6 +16,7 @@ const VERCEL_PREVIEW = /^https:\/\/[a-z0-9-]+\.vercel\.app$/;
 
 // Каталог — общий для сайта, приложения и сервера: data/products.json (правится в админке /admin)
 const { CATALOG } = require('./_catalog');
+const ST = require('./_stock'); // остатки по размерам (Redis)
 
 // ---------- Хелперы ----------
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -132,6 +133,11 @@ module.exports = async function handler(req, res) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
+  let reserved = null; // что списали со склада — вернём, если заказ не ушёл
+  const fail = async (code, body) => {
+    if (reserved) { try { await ST.release(reserved); } catch (e) { console.error('stock release failed:', e.message); } reserved = null; }
+    return res.status(code).json(body);
+  };
   try {
     const token = process.env.TELEGRAM_BOT_TOKEN, chatId = process.env.TELEGRAM_CHAT_ID;
     if (!token || !chatId) { console.error('Telegram env vars are missing'); return res.status(500).json({ error: 'Ошибка сервера' }); }
@@ -160,6 +166,17 @@ module.exports = async function handler(req, res) {
     const items = normalizeCart(o.cart, catalog);
     if (!items) return res.status(400).json({ error: 'Некорректная корзина' });
 
+    // Остатки: проверяем и списываем сразу (атомарно). Если база недоступна — заказ всё равно принимаем.
+    let stockLeft = null;
+    try {
+      const r = await ST.reserve(items);
+      if (!r.ok) {
+        const [id, size] = r.field.split('|'), nm = (catalog[id] ? catalog[id].name.replace(/ ·.*$/, '') : id) + (/см|one size/i.test(size) ? '' : ' ' + size);
+        return res.status(409).json({ error: r.left > 0 ? `${nm}: осталось только ${r.left} шт. Уменьши количество в корзине.` : `${nm}: закончился. Убери его из корзины.` });
+      }
+      reserved = r.taken; stockLeft = r.left;
+    } catch (e) { console.error('stock reserve failed:', e.message); }
+
     // Суммы считаем сами
     const subtotal = items.reduce((s, i) => s + i.unit * i.qty, 0);
     const shippingCost = Math.min(Math.max(Number(o.shippingCost) || 0, 0), MAX_SHIPPING_UAH);
@@ -177,7 +194,15 @@ module.exports = async function handler(req, res) {
 
     const orderNumber = makeOrderNumber();
     const d = o.delivery && typeof o.delivery === 'object' ? o.delivery : {};
-    const message = buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total, q, tgUser });
+    let message = buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total, q, tgUser });
+    if (stockLeft && Object.keys(stockLeft).length) {
+      const lines = Object.entries(stockLeft).map(([f, n]) => {
+        const [id, size] = f.split('|'), nm = (catalog[id] ? catalog[id].name.replace(/ ·.*$/, '') : id) + (/см|one size/i.test(size) ? '' : ' ' + size);
+        return `${n <= 0 ? '❗️' : n <= 3 ? '⚠️' : '▫️'} ${esc(nm)}: ${n <= 0 ? 'закончился' : 'осталось ' + n}`;
+      });
+      const sb = S.statusBlock({ status: 'new', ttn: null, paid: false });
+      message = message.replace(sb, '\n\n📦 <b>Остаток после заказа</b>\n' + lines.join('\n') + sb);
+    }
     const ORDER_BUTTONS = S.keyboard({ status: 'new', ttn: null, paid: false });
     const sendText = async (text, withButtons = true) => {
       const payload = { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true };
@@ -187,18 +212,18 @@ module.exports = async function handler(req, res) {
     };
     if (!receiptBuf) {
       const r = await sendText(message);
-      if (!r.ok) { console.error('sendMessage failed:', r.error); return res.status(502).json({ error: 'Не удалось отправить заказ, попробуйте ещё раз' }); }
+      if (!r.ok) { console.error('sendMessage failed:', r.error); return fail(502, { error: 'Не удалось отправить заказ, попробуйте ещё раз' }); }
     } else if (visibleLen(message) <= TELEGRAM_CAPTION_LIMIT) {
       const err = await sendReceipt({ token, chatId, buf: receiptBuf, kind: receiptKind, orderNumber, caption: message, withButtons: true });
       if (err) {
         console.error('receipt failed:', err);
         const newBlock = S.statusBlock({ status: 'new', ttn: null, paid: false });
         const r = await sendText(message.replace(newBlock, '\n\n⚠️ <b>Чек не загрузился — запросите его у клиента</b>' + newBlock));
-        if (!r.ok) return res.status(502).json({ error: 'Не удалось отправить заказ, попробуйте ещё раз' });
+        if (!r.ok) return fail(502, { error: 'Не удалось отправить заказ, попробуйте ещё раз' });
       }
     } else {
       const r = await sendText(message);
-      if (!r.ok) { console.error('sendMessage failed:', r.error); return res.status(502).json({ error: 'Не удалось отправить заказ, попробуйте ещё раз' }); }
+      if (!r.ok) { console.error('sendMessage failed:', r.error); return fail(502, { error: 'Не удалось отправить заказ, попробуйте ещё раз' }); }
       const err = await sendReceipt({ token, chatId, buf: receiptBuf, kind: receiptKind, orderNumber, caption: `🧾 <b>Чек</b> · <code>${orderNumber}</code>`, replyTo: r.result.message_id });
       if (err) await sendText(`⚠️ Чек к заказу <code>${orderNumber}</code> не загрузился — запросите его у клиента`, false);
     }
@@ -206,9 +231,10 @@ module.exports = async function handler(req, res) {
     const shipLabel = isUa ? 'Новая почта, Украина' : (d.type === 'nova' ? 'Nova Post, ' : 'Почта, ') + clip(d.country, 40);
     if (tgUser || q.promo) try { await L.commitOrder({ orderNumber, tgUser, q, goods: subtotal, total, phone: d.phone, itemsText, shipLabel }); }
     catch (e) { console.error('loyalty commit failed:', e.message); }
+    reserved = null; // заказ ушёл — списание окончательное
     return res.status(200).json({ ok: true, orderNumber, total, discount: q.discount, pct: q.pct });
   } catch (e) {
     console.error(e);
-    return res.status(500).json({ error: 'Ошибка сервера, попробуйте ещё раз или напишите в Telegram' });
+    return fail(500, { error: 'Ошибка сервера, попробуйте ещё раз или напишите в Telegram' });
   }
 };
