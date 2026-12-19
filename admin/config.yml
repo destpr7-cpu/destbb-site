@@ -1,0 +1,81 @@
+# Админка dest.bb (Decap CMS). Всё, что здесь сохраняется, коммитится в GitHub → Vercel сам пересобирает сайт (~1 мин).
+backend:
+  name: github
+  repo: destpr7-cpu/destbb-site
+  branch: main
+  base_url: https://destbb.com
+  auth_endpoint: api/cms-auth
+  auth_scope: public_repo
+  commit_messages:
+    update: "Админка: обновлены {{slug}}"
+    uploadMedia: "Админка: фото {{path}}"
+    deleteMedia: "Админка: удалено фото {{path}}"
+
+locale: ru
+site_url: https://destbb.com
+display_url: https://destbb.com
+logo_url: /favicon.svg
+media_folder: assets
+public_folder: /assets
+show_preview_links: false
+
+collections:
+  - name: shop
+    label: Магазин
+    editor: { preview: false }
+    files:
+      - name: products
+        label: Товары
+        file: data/products.json
+        format: json
+        fields:
+          - name: products
+            label: Товары
+            label_singular: товар
+            widget: list
+            collapsed: true
+            summary: "{{fields.name}} · {{fields.salePrice}} грн"
+            hint: "Порядок здесь = порядок на сайте. Перетаскивай за ⋮⋮, чтобы поменять."
+            fields:
+              - { name: id, label: "ID (для ссылки)", widget: string, pattern: ['^[a-z0-9-]+$', 'Только латиница маленькими, цифры и дефис'], hint: "Ссылка будет destbb.com/products/ID. У существующих товаров НЕ менять — сломаются старые ссылки и корзины." }
+              - { name: name, label: Название, widget: string }
+              - { name: tag, label: "Подпись над названием", widget: string, required: false, hint: "Например: 06 / LONGSLEEVE" }
+              - name: category
+                label: Категория
+                widget: select
+                default: longsleeve
+                options:
+                  - { label: Шарф, value: scarf }
+                  - { label: Лонгслив, value: longsleeve }
+                  - { label: Другое, value: other }
+              - { name: price, label: "Цена, грн", widget: number, value_type: int, min: 1, hint: "Обычная цена. Если есть скидка — эта цена будет зачёркнута." }
+              - { name: salePrice, label: "Цена со скидкой, грн", widget: number, value_type: int, required: false, hint: "Оставь пустым, если скидки нет." }
+              - { name: preorder, label: Предзаказ, widget: boolean, default: false }
+              - { name: hidden, label: "Скрыть с сайта", widget: boolean, default: false, hint: "Товар пропадёт с сайта и из приложения, заказать его будет нельзя. Данные останутся здесь." }
+              - name: sizes
+                label: Размеры
+                widget: list
+                hint: "Для шарфов один размер, например One size"
+                field: { name: size, label: Размер, widget: string }
+              - name: soldOutSizes
+                label: "Нет в наличии (размеры)"
+                widget: list
+                required: false
+                hint: "Впиши размеры, которых нет — они будут зачёркнуты. Пусто = всё есть."
+                field: { name: size, label: Размер, widget: string }
+              - name: sizeHints
+                label: "Подсказки по росту"
+                widget: list
+                required: false
+                summary: "{{fields.size}} — {{fields.hint}}"
+                fields:
+                  - { name: size, label: Размер, widget: string }
+                  - { name: hint, label: "Рост", widget: string, hint: "Например: 165-175 см" }
+              - name: images
+                label: Фото
+                widget: list
+                hint: "Первое фото — главное (обложка). Порядок меняется перетаскиванием."
+                field: { name: image, label: Фото, widget: image }
+              - { name: sizeChart, label: "Размерная сетка (картинка)", widget: image, required: false }
+              - { name: description, label: "Описание на сайте", widget: text }
+              - { name: shortDescription, label: "Короткое описание (для Telegram-приложения и превью ссылок)", widget: string, required: false }
