@@ -185,7 +185,13 @@ const CARD = '5186 1207 3684 8485', PAYPAL = 'dest.pr7@gmail.com';
 
 let me = null, cart = [], promo = '', quote = null;
 try { cart = JSON.parse(localStorage.getItem('destbb_app_cart') || '[]').filter(i => P[i.id]) } catch (e) { cart = [] }
-const saveCart = () => { try { localStorage.setItem('destbb_app_cart', JSON.stringify(cart)) } catch (e) {} renderFab() };
+/* Остатки (из /api/stock) */
+let STOCK = {};
+function stockLeft(id, size) { const v = STOCK[id + '|' + size]; return v == null ? Infinity : Math.max(0, v) }
+function applyStock() { for (const k in STOCK) { const i = k.lastIndexOf('|'), p = P[k.slice(0, i)], size = k.slice(i + 1); if (!p || STOCK[k] > 0) continue; p.soldOut = p.soldOut || []; if (!p.soldOut.includes(size)) p.soldOut.push(size) } }
+function clampCart() { const used = {}, msgs = []; cart = cart.filter(it => { const k = it.id + '|' + it.size, left = stockLeft(it.id, it.size) - (used[k] || 0); if (left <= 0) { if (STOCK[k] == null) return true; msgs.push(it.size + ' закончился'); return false } if (it.qty > left) { it.qty = left; msgs.push(it.size + ': осталось ' + left + ' шт.') } used[k] = (used[k] || 0) + it.qty; return true }); if (msgs.length) setTimeout(() => toast('Корзина обновлена: ' + msgs.join(', ')), 0) }
+fetch('/api/stock', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.stock) return; STOCK = j.stock; applyStock(); saveCart() }).catch(() => {});
+const saveCart = () => { clampCart(); try { localStorage.setItem('destbb_app_cart', JSON.stringify(cart)) } catch (e) {} renderFab() };
 
 async function api(action, data = {}) {
   const r = await fetch('/api/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: INIT, action, ...data }) });
@@ -223,12 +229,15 @@ function openProduct(id) {
     <div class="h1" style="font-size:21px;margin-left:0">${esc(p.name)}</div>
     <div class="price" style="margin:0 0 8px"><b style="font-size:20px">${money(p.price)}</b>${p.old ? `<s>${money(p.old)}</s>` : ""}</div>
     <div class="mut" style="font-size:13.5px">${esc(p.desc)}</div>
-    ${p.sizes.length > 1 ? `<label class="l">Размер (рост, см)</label><div class="sizes">${p.sizes.map(s => { const off = (p.soldOut || []).includes(s); return `<button class="sz ${off ? 'off' : ''}" ${off ? 'disabled' : ''} onclick="pickSize(this,'${s}')">${s}<small>${off ? 'нет' : (p.hints && p.hints[s]) || ''}</small></button>` }).join('')}</div>` : ''}
+    ${p.sizes.length > 1 ? `<label class="l">Размер (рост, см)</label><div class="sizes">${p.sizes.map(s => { const off = (p.soldOut || []).includes(s); return `<button class="sz ${off ? 'off' : ''}" ${off ? 'disabled' : ''} onclick="pickSize(this,'${s}')">${s}<small>${off ? 'нет' : (p.hints && p.hints[s]) || ''}</small>${!off && stockLeft(id, s) <= 3 ? `<small style="color:#ff5a5f;font-weight:600">осталось ${stockLeft(id, s)}</small>` : ''}</button>` }).join('')}</div>` : ''}
+    ${p.sizes.length === 1 && stockLeft(id, p.sizes[0]) <= 3 ? `<div style="color:#ff5a5f;font-size:13px;font-weight:600;margin-top:10px">${stockLeft(id, p.sizes[0]) ? 'Осталось ' + stockLeft(id, p.sizes[0]) + ' шт.' : 'Нет в наличии'}</div>` : ''}
     <button class="btn acc block" style="margin-top:16px" onclick="addToCart('${id}')">${p.preorder ? 'В корзину · предзаказ' : 'В корзину'}</button>${p.preorder ? '<div class="mut" style="margin-top:10px;font-size:12px;text-align:center">ⓘ Сроки: <b style="color:#fff">В ЯНВАРЕ</b></div>' : ''}`);
 }
 function pickSize(el, s) { document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); el.classList.add('on'); pSel = s; haptic() }
 function addToCart(id) {
   if (!pSel) { toast('Выбери размер'); return }
+  if ((P[id].soldOut || []).includes(pSel) || !stockLeft(id, pSel)) { toast('Этого размера нет в наличии'); return }
+  if (cart.filter(i => i.id === id && i.size === pSel).reduce((s, i) => s + i.qty, 0) >= stockLeft(id, pSel)) { toast('Осталось только ' + stockLeft(id, pSel) + ' шт. — все уже в корзине'); return }
   const ex = cart.find(i => i.id === id && i.size === pSel);
   if (ex) ex.qty++; else cart.push({ id, size: pSel, qty: 1 });
   saveCart(); haptic('ok'); toast('Добавлено в корзину'); closeSheet();
@@ -270,7 +279,7 @@ function drawCart() {
     </div>
     <button class="btn acc block" style="margin-top:16px" onclick="checkout()">Оформить заказ</button>`);
 }
-async function q(k, d) { cart[k].qty += d; if (cart[k].qty <= 0) cart.splice(k, 1); saveCart(); haptic(); await refreshQuote(); drawCart() }
+async function q(k, d) { if (d > 0 && cart.filter(i => i.id === cart[k].id && i.size === cart[k].size).reduce((s, i) => s + i.qty, 0) >= stockLeft(cart[k].id, cart[k].size)) { toast('Осталось только ' + stockLeft(cart[k].id, cart[k].size) + ' шт.'); haptic(); return } cart[k].qty += d; if (cart[k].qty <= 0) cart.splice(k, 1); saveCart(); haptic(); await refreshQuote(); drawCart() }
 async function applyPromo() { promo = ($('promoIn').value || '').trim().toUpperCase(); await refreshQuote(); drawCart(); if (quote && quote.source === 'promo') haptic('ok') }
 
 // ---------- Оформление ----------
