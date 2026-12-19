@@ -16,11 +16,11 @@
       "soldOutSizes": [],
       "sizeHints": [],
       "images": [
-        "/assets/scarf_2r_1.png",
-        "/assets/scarf_2r_2.JPG",
-        "/assets/scarf_2r_3.JPG",
-        "/assets/scarf_2r_4.JPG",
-        "/assets/scarf_2r_5.png"
+        "/assets/2r/scarf_2r_1.png",
+        "/assets/2r/scarf_2r_2.JPG",
+        "/assets/2r/scarf_2r_3.JPG",
+        "/assets/2r/scarf_2r_4.JPG",
+        "/assets/2r/scarf_2r_5.png"
       ],
       "sizeChart": "",
       "description": "100% Acrylic\n\nОтправка по всему миру, кроме РФ и РБ.",
@@ -42,12 +42,12 @@
       "soldOutSizes": [],
       "sizeHints": [],
       "images": [
-        "/assets/scarf_untitled_1.png",
-        "/assets/scarf_untitled_2.JPG",
-        "/assets/scarf_untitled_3.JPG",
-        "/assets/scarf_untitled_4.JPG",
-        "/assets/scarf_untitled_5.JPG",
-        "/assets/scarf_untitled_6.JPG"
+        "/assets/untitled/scarf_untitled_1.png",
+        "/assets/untitled/scarf_untitled_2.JPG",
+        "/assets/untitled/scarf_untitled_3.JPG",
+        "/assets/untitled/scarf_untitled_4.JPG",
+        "/assets/untitled/scarf_untitled_5.JPG",
+        "/assets/untitled/scarf_untitled_6.JPG"
       ],
       "sizeChart": "",
       "description": "100% Acrylic\n\nОтправка по всему миру, кроме РФ и РБ.",
@@ -89,14 +89,14 @@
         }
       ],
       "images": [
-        "/assets/redline_main.webp",
-        "/assets/redline_1.webp",
-        "/assets/redline_2.webp",
-        "/assets/redline_3.webp",
-        "/assets/redline_4.webp",
-        "/assets/redline_macro.webp"
+        "/assets/redline/redline_main.webp",
+        "/assets/redline/redline_1.webp",
+        "/assets/redline/redline_2.webp",
+        "/assets/redline/redline_3.webp",
+        "/assets/redline/redline_4.webp",
+        "/assets/redline/redline_macro.webp"
       ],
-      "sizeChart": "/assets/redline_size_chart.webp",
+      "sizeChart": "/assets/redline/redline_size_chart.webp",
       "description": "Чёрный лонгслив в стиле Y2K и контрастными бордовыми рукавами.\n\nТрафаретная печать, трикотаж, плотность 210 г/м²",
       "shortDescription": "Лонгслив DEST BB"
     },
@@ -144,9 +144,9 @@
         }
       ],
       "images": [
-        "/assets/jesus_1.jpg",
-        "/assets/jesus_2.jpg",
-        "/assets/jesus_3.jpg"
+        "/assets/jesus/jesus_1.jpg",
+        "/assets/jesus/jesus_2.jpg",
+        "/assets/jesus/jesus_3.jpg"
       ],
       "sizeChart": "",
       "description": "Шелкотрафарет, трикотаж, плотность 200 г/м²",
@@ -168,8 +168,8 @@
       "soldOutSizes": [],
       "sizeHints": [],
       "images": [
-        "/assets/scarf_great_schema_1.jpg",
-        "/assets/scarf_great_schema_2.jpg"
+        "/assets/great-schema/scarf_great_schema_1.jpg",
+        "/assets/great-schema/scarf_great_schema_2.jpg"
       ],
       "sizeChart": "",
       "description": "100% акрил. 190×21 см",
