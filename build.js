@@ -76,3 +76,35 @@ function inject(file, obj) {
 
 inject('index.html', site);
 inject('app.html', app);
+
+// ---------- Реквизиты оплаты из data/settings.json (правятся в админке, вкладка «Оплата») ----------
+// Пустое поле = на сайте остаётся как есть.
+const SETTINGS = path.join(ROOT, 'data/settings.json');
+const settings = fs.existsSync(SETTINGS) ? JSON.parse(fs.readFileSync(SETTINGS, 'utf8')) : {};
+const digits = String(settings.card || '').replace(/\D/g, '');
+const luhn = d => { let s = 0; for (let i = 0; i < d.length; i++) { let n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; };
+let card = '';
+if (digits) {
+  if (digits.length < 13 || digits.length > 19 || !luhn(digits)) throw new Error('Номер карты в data/settings.json неверный — проверь цифры');
+  card = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+const paypal = String(settings.paypal || '').trim();
+if (paypal && !/^[^\s@'"<>]+@[^\s@'"<>]+\.[a-z]{2,}$/i.test(paypal)) throw new Error('PayPal в data/settings.json неверный');
+
+// Меняем старое значение на новое только в местах «'…'» и «>…<», чтобы не задеть остальной текст
+function swap(html, oldVal, newVal) {
+  if (!oldVal || !newVal || oldVal === newVal) return html;
+  return html.split(`'${oldVal}'`).join(`'${newVal}'`).split(`>${oldVal}<`).join(`>${newVal}<`);
+}
+function applyPayment(file, cardRe, paypalRe) {
+  const f = path.join(ROOT, file);
+  let html = fs.readFileSync(f, 'utf8');
+  const oc = (html.match(cardRe) || [])[1], op = (html.match(paypalRe) || [])[1];
+  if (card && !oc) throw new Error(`В ${file} не нашёл номер карты`);
+  if (paypal && !op) throw new Error(`В ${file} не нашёл PayPal`);
+  html = swap(html, oc, card); html = swap(html, op, paypal);
+  fs.writeFileSync(f, html);
+}
+applyPayment('index.html', /class="cardNumber">([\d ]{12,23})</, /class="payEmail">([^<]+)</);
+applyPayment('app.html', /const CARD = '([\d ]{12,23})'/, /PAYPAL = '([^']+)'/);
+if (card || paypal) console.log('реквизиты оплаты обновлены');
