@@ -11,15 +11,10 @@
       "preorder": true,
       "hidden": false,
       "sizes": [
-        "One size"
+        "200х21"
       ],
       "soldOutSizes": [],
-      "sizeHints": [
-        {
-          "size": "One size",
-          "hint": "200х21"
-        }
-      ],
+      "sizeHints": [],
       "images": [
         "/assets/2r/scarf_2r_1.png",
         "/assets/2r/scarf_2r_2.JPG",
