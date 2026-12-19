@@ -1,13 +1,6 @@
 // api/product.js — отдаёт страницу товара с тегами для превью ссылки (Instagram, Telegram и т.д.)
 const SITE = 'https://destbb.com';
-const PRODUCTS = {
-  scarf2r:      { name: 'DESIGNER SCARF «2R»',       price: '775 грн / $17 (вместо 888 грн) · ПРЕДЗАКАЗ', image: '/assets/scarf_2r_1.png',          desc: '100% Acrylic.' },
-  scarfhinge:   { name: 'DESIGNER SCARF «UNTITLED»', price: '775 грн / $17 (вместо 888 грн) · ПРЕДЗАКАЗ', image: '/assets/scarf_untitled_1.png',    desc: '100% Acrylic.' },
-  redline:      { name: 'LONGSLEEVE «REDLINE»',      price: '1 720 грн / $38 (вместо 1 999 грн) · BLACK DECEMBER', image: '/assets/redline_main.webp',     desc: 'Лонгслив dest.bb.' },
-  jesus:        { name: 'LONGSLEEVE «JESUS»',        price: '1 520 грн / $33 (вместо 1 888 грн) · BLACK DECEMBER', image: '/assets/jesus_1.jpg',           desc: 'Лонгслив dest.bb.' },
-  'great-schema': { name: 'SCARF «GREAT SCHEMA»',    price: '888 грн / $20 (вместо 999 грн) · BLACK DECEMBER', image: '/assets/great_schema_1.jpg',      desc: 'Шарф dest.bb.' }
-};
-PRODUCTS.scarf = PRODUCTS['great-schema'];
+const { PRODUCTS } = require('./_catalog'); // data/products.json
 
 const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
