@@ -7,8 +7,25 @@
   <title>Админка · dest.bb</title>
   <link rel="cms-config-url" type="text/yaml" href="/admin/config.yml">
   <link rel="icon" href="/favicon.svg">
+  <script>try { if (localStorage.getItem('adminTheme') !== 'light') document.documentElement.classList.add('dark'); } catch (e) { document.documentElement.classList.add('dark'); }</script>
+  <style>
+    /* Тёмная тема: инвертируем интерфейс, а фото возвращаем в нормальные цвета */
+    html.dark { filter: invert(.92) hue-rotate(180deg); background: #fff; }
+    html.dark img, html.dark video, html.dark [style*="background-image"] { filter: invert(1) hue-rotate(180deg); }
+    #themeBtn { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid #ccc; background: #fff; color: #222; font-size: 20px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  </style>
 </head>
 <body>
+  <button id="themeBtn" type="button" title="Светлая / тёмная тема"></button>
+  <script>
+    (function () {
+      var b = document.getElementById('themeBtn'), h = document.documentElement;
+      function label() { b.textContent = h.classList.contains('dark') ? '☀' : '☾'; }
+      b.onclick = function () { h.classList.toggle('dark'); try { localStorage.setItem('adminTheme', h.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {} label(); };
+      label();
+    })();
+  </script>
   <script src="https://unpkg.com/decap-cms@^3.3.3/dist/decap-cms.js"></script>
 </body>
 </html>
