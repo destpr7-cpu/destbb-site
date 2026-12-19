@@ -1,0 +1,174 @@
+{
+  "products": [
+    {
+      "id": "scarf2r",
+      "name": "DESIGNER SCARF «2R»",
+      "tag": "01 / SCARF",
+      "category": "scarf",
+      "price": 888,
+      "salePrice": 775,
+      "preorder": true,
+      "hidden": false,
+      "sizes": [
+        "One size"
+      ],
+      "soldOutSizes": [],
+      "sizeHints": [],
+      "images": [
+        "/assets/scarf_2r_1.png",
+        "/assets/scarf_2r_2.JPG",
+        "/assets/scarf_2r_3.JPG",
+        "/assets/scarf_2r_4.JPG",
+        "/assets/scarf_2r_5.png"
+      ],
+      "sizeChart": "",
+      "description": "100% Acrylic\n\nОтправка по всему миру, кроме РФ и РБ.",
+      "shortDescription": "100% Acrylic"
+    },
+    {
+      "id": "scarfhinge",
+      "name": "DESIGNER SCARF «UNTITLED»",
+      "tag": "02 / SCARF",
+      "category": "scarf",
+      "price": 888,
+      "salePrice": 775,
+      "preorder": true,
+      "hidden": false,
+      "sizes": [
+        "One size"
+      ],
+      "soldOutSizes": [],
+      "sizeHints": [],
+      "images": [
+        "/assets/scarf_untitled_1.png",
+        "/assets/scarf_untitled_2.JPG",
+        "/assets/scarf_untitled_3.JPG",
+        "/assets/scarf_untitled_4.JPG",
+        "/assets/scarf_untitled_5.JPG",
+        "/assets/scarf_untitled_6.JPG"
+      ],
+      "sizeChart": "",
+      "description": "100% Acrylic\n\nОтправка по всему миру, кроме РФ и РБ.",
+      "shortDescription": "100% Acrylic"
+    },
+    {
+      "id": "redline",
+      "name": "LONGSLEEVE «REDLINE»",
+      "tag": "03 / LONGSLEEVE",
+      "category": "longsleeve",
+      "price": 1999,
+      "salePrice": 1720,
+      "preorder": false,
+      "hidden": false,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "soldOutSizes": [],
+      "sizeHints": [
+        {
+          "size": "S",
+          "hint": "150-165 см"
+        },
+        {
+          "size": "M",
+          "hint": "165-175 см"
+        },
+        {
+          "size": "L",
+          "hint": "175-185 см"
+        },
+        {
+          "size": "XL",
+          "hint": "185+ см"
+        }
+      ],
+      "images": [
+        "/assets/redline_main.webp",
+        "/assets/redline_1.webp",
+        "/assets/redline_2.webp",
+        "/assets/redline_3.webp",
+        "/assets/redline_4.webp",
+        "/assets/redline_macro.webp"
+      ],
+      "sizeChart": "/assets/redline_size_chart.webp",
+      "description": "Чёрный лонгслив в стиле Y2K и контрастными бордовыми рукавами.\n\nТрафаретная печать, трикотаж, плотность 210 г/м²",
+      "shortDescription": "Лонгслив DEST BB"
+    },
+    {
+      "id": "jesus",
+      "name": "LONGSLEEVE «JESUS»",
+      "tag": "04 / LONGSLEEVE",
+      "category": "longsleeve",
+      "price": 1888,
+      "salePrice": 1520,
+      "preorder": false,
+      "hidden": false,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "soldOutSizes": [
+        "S",
+        "M"
+      ],
+      "sizeHints": [
+        {
+          "size": "S",
+          "hint": "150-165 см"
+        },
+        {
+          "size": "M",
+          "hint": "165-175 см"
+        },
+        {
+          "size": "L",
+          "hint": "175-185 см"
+        },
+        {
+          "size": "XL",
+          "hint": "185+ см"
+        },
+        {
+          "size": "XXL",
+          "hint": "190+ см"
+        }
+      ],
+      "images": [
+        "/assets/jesus_1.jpg",
+        "/assets/jesus_2.jpg",
+        "/assets/jesus_3.jpg"
+      ],
+      "sizeChart": "",
+      "description": "Шелкотрафарет, трикотаж, плотность 200 г/м²",
+      "shortDescription": "Шелкотрафарет, трикотаж 200 г/м²"
+    },
+    {
+      "id": "scarf",
+      "name": "SCARF «GREAT SCHEMA»",
+      "tag": "05 / SCARF",
+      "category": "scarf",
+      "price": 999,
+      "salePrice": 888,
+      "preorder": true,
+      "hidden": false,
+      "sizes": [
+        "190×21 см"
+      ],
+      "soldOutSizes": [],
+      "sizeHints": [],
+      "images": [
+        "/assets/scarf_great_schema_1.jpg",
+        "/assets/scarf_great_schema_2.jpg"
+      ],
+      "sizeChart": "",
+      "description": "100% акрил. 190×21 см",
+      "shortDescription": "190×21 см · 100% акрил · предзаказ"
+    }
+  ]
+}
