@@ -293,13 +293,13 @@ function render() {
     return;
   }
   if (S.busy && !S.products.length) { root.innerHTML = '<div class="center"><span class="spin"></span><div class="mut">Загрузка…</div></div>'; return; }
-  const tabs = [['products', 'Товары'], ['stock', '📦 Остатки'], ['media', '🖼 Медиа']];
+  const tabs = [['products', 'Товары'], ['stock', '📦 Остатки'], ['media', '🖼 Медиа'], ['pay', '💳 Оплата']];
   root.innerHTML = `<div class="top"><div class="logo">dest.bb</div><div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join('')}</div>
     <a class="btn sm" href="/" target="_blank">Сайт ↗</a><button class="btn sm" onclick="logout()">Выйти</button></div>
     <main id="view"></main>
     <div class="savebar ${S.dirty ? 'show' : ''}"><span class="dot"></span><span>Есть неопубликованные изменения</span>
       <button class="btn sm" onclick="discard()">Отменить</button><button class="btn acc" id="saveBtn" onclick="save()">Опубликовать</button></div>`;
-  ({ products: S.editing ? renderEditor : renderProducts, stock: renderStock, media: renderMedia })[S.tab]();
+  ({ products: S.editing ? renderEditor : renderProducts, stock: renderStock, media: renderMedia, pay: renderPay })[S.tab]();
 }
 function go(tab) {
   if (tab === S.tab && tab === 'products' && S.editing) { S.editing = null; render(); return; }
@@ -627,6 +627,52 @@ async function saveStock() {
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Ошибка');
     S.stock = j.stock || {}; S.stockEdits = {}; toast('✅ Сохранено — на сайте уже действует'); renderStock();
   } catch (e) { toast(e.message, 4000); b.disabled = false; b.textContent = 'Сохранить'; }
+}
+
+/* ----- реквизиты оплаты (data/settings.json → build.js подставляет на сайт и в приложение) ----- */
+const SETTINGS_PATH = 'data/settings.json';
+const luhn = d => { let s = 0; for (let i = 0; i < d.length; i++) { let n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; };
+const fmtCard = v => String(v || '').replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ');
+const maskCard = v => { const d = String(v || '').replace(/\D/g, ''); return d ? '•••• ' + d.slice(-4) : '—'; };
+async function renderPay() {
+  const v = $('#view');
+  v.innerHTML = '<div class="center" style="min-height:40vh"><span class="spin"></span></div>';
+  let cfg = { card: '', paypal: '' }, sha = null;
+  try { const f = await gh(contents(SETTINGS_PATH) + '?ref=' + BRANCH + '&t=' + Date.now()); sha = f.sha; cfg = { ...cfg, ...JSON.parse(b64dec(f.content)) }; }
+  catch (e) { if (e.status !== 404) { toast(e.message); } }
+  let live = { site: '', app: '', paypal: '' };
+  try {
+    const [i, a] = await Promise.all([fetch('/index.html', { cache: 'no-store' }).then(r => r.text()), fetch('/app.html', { cache: 'no-store' }).then(r => r.text())]);
+    live = { site: (i.match(/class="cardNumber">([\d ]+)</) || [])[1] || '', app: (a.match(/const CARD = '([\d ]+)'/) || [])[1] || '', paypal: (i.match(/class="payEmail">([^<]+)</) || [])[1] || '' };
+  } catch (e) {}
+  if (S.tab !== 'pay') return;
+  v.innerHTML = `<div class="head"><div><h1>💳 Оплата</h1><div class="mut" style="max-width:640px">Реквизиты, которые покупатель видит при оформлении заказа: на сайте и в Telegram-приложении. После сохранения сайт обновится примерно через минуту.</div></div></div>
+    <div class="panel" style="max-width:640px"><h3>Сейчас на сайте</h3>
+      <div class="row2"><div><div class="mut" style="font-size:12px">Карта на сайте</div><b>${esc(maskCard(live.site))}</b></div><div><div class="mut" style="font-size:12px">Карта в приложении</div><b>${esc(maskCard(live.app))}</b></div></div>
+      ${live.site && live.app && live.site.replace(/\D/g, '') !== live.app.replace(/\D/g, '') ? '<div style="color:var(--amber);font-size:13px;margin-top:10px">⚠️ На сайте и в приложении сейчас разные карты. После сохранения везде будет одна.</div>' : ''}
+      <div style="margin-top:10px"><div class="mut" style="font-size:12px">PayPal</div><b>${esc(live.paypal || '—')}</b></div></div>
+    <div class="panel" style="max-width:640px"><h3>Изменить</h3>
+      <div class="f"><label>Номер карты</label><input id="payCard" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" value="${esc(fmtCard(cfg.card))}"><div class="hint" id="payCardHint">Цифры проверяются автоматически — опечатку админка не пропустит. Пусто = оставить как есть.</div></div>
+      <div class="f"><label>PayPal (email)</label><input id="payPaypal" type="email" autocomplete="off" placeholder="name@example.com" value="${esc(cfg.paypal)}"><div class="hint">Пусто = оставить как есть.</div></div>
+      <button class="btn acc" id="paySave">Сохранить</button></div>`;
+  const ci = $('#payCard'), hint = $('#payCardHint');
+  const check = () => { const d = ci.value.replace(/\D/g, ''); if (!d) { hint.style.color = ''; hint.textContent = 'Пусто = оставить как есть.'; return true; }
+    const ok = d.length >= 13 && d.length <= 19 && luhn(d); hint.style.color = ok ? 'var(--ok)' : 'var(--warn)'; hint.textContent = ok ? '✓ Номер выглядит правильно · ' + maskCard(d) : (d.length < 16 ? 'Введи номер полностью' : 'В номере опечатка — проверь цифры'); return ok; };
+  ci.addEventListener('input', () => { const pos = ci.selectionStart, before = ci.value.length; ci.value = fmtCard(ci.value); ci.setSelectionRange(pos + ci.value.length - before, pos + ci.value.length - before); check(); });
+  check();
+  $('#paySave').onclick = async () => {
+    if (!check()) return toast('Проверь номер карты');
+    const pp = $('#payPaypal').value.trim();
+    if (pp && !/^[^\s@'"<>]+@[^\s@'"<>]+\.[a-z]{2,}$/i.test(pp)) return toast('PayPal: неверный email');
+    const next = { card: ci.value.replace(/\D/g, ''), paypal: pp };
+    if (!confirm(`Сохранить реквизиты?\nКарта: ${next.card ? maskCard(next.card) : 'без изменений'}\nPayPal: ${next.paypal || 'без изменений'}`)) return;
+    const b = $('#paySave'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Сохраняем…';
+    try {
+      const r = await gh(contents(SETTINGS_PATH), { method: 'PUT', body: JSON.stringify({ message: 'Админка: реквизиты оплаты', content: b64enc(JSON.stringify(next, null, 2) + '\n'), branch: BRANCH, ...(sha ? { sha } : {}) }) });
+      sha = r.content.sha; toast('✅ Сохранено. Через минуту на сайте и в приложении будет новая карта', 5000);
+    } catch (e) { toast('Ошибка: ' + e.message, 5000); }
+    b.disabled = false; b.textContent = 'Сохранить';
+  };
 }
 
 boot();
