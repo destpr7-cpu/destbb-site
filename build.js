@@ -61,9 +61,13 @@ for (const p of items) {
 
 const literal = obj => '{\n' + Object.entries(obj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}';
 
+// Максимальная скидка — для надписей «до −NN%» (бегущая строка, плашка BLACK DECEMBER)
+const maxPct = Math.max(0, ...Object.values(site).map(p => (p.salePrice ? Math.round((1 - p.salePrice / p.price) * 100) : 0)));
+
 function inject(file, obj) {
   const f = path.join(ROOT, file);
-  const html = fs.readFileSync(f, 'utf8');
+  let html = fs.readFileSync(f, 'utf8');
+  if (maxPct) html = html.replace(/(до|ДО) −\d+%/g, (m, w) => `${w} −${maxPct}%`);
   const a = html.indexOf(START), b = html.indexOf(END);
   if (a < 0 || b < a) throw new Error(`В ${file} нет меток ${START} … ${END}`);
   fs.writeFileSync(f, html.slice(0, a + START.length) + literal(obj) + html.slice(b));
