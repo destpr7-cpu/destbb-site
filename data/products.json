@@ -119,7 +119,8 @@
       ],
       "soldOutSizes": [
         "S",
-        "M"
+        "M",
+        "L"
       ],
       "sizeHints": [
         {
@@ -163,7 +164,7 @@
       "preorder": true,
       "hidden": false,
       "sizes": [
-        "190×21 см"
+        "200×21 см"
       ],
       "soldOutSizes": [],
       "sizeHints": [],
@@ -172,8 +173,8 @@
         "/assets/great-schema/scarf_great_schema_2.jpg"
       ],
       "sizeChart": "",
-      "description": "100% акрил. 190×21 см",
-      "shortDescription": "190×21 см · 100% акрил · предзаказ"
+      "description": "100% акрил. 200×21 см",
+      "shortDescription": "200×21 см · 100% акрил · предзаказ"
     }
   ]
 }
