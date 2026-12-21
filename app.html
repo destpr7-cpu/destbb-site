@@ -231,7 +231,7 @@ function openProduct(id) {
     <div class="mut" style="font-size:13.5px">${esc(p.desc)}</div>
     ${p.sizes.length > 1 ? `<label class="l">Размер (рост, см)</label><div class="sizes">${p.sizes.map(s => { const off = (p.soldOut || []).includes(s); return `<button class="sz ${off ? 'off' : ''}" ${off ? 'disabled' : ''} onclick="pickSize(this,'${s}')">${s}<small>${off ? 'нет' : (p.hints && p.hints[s]) || ''}</small>${!off && stockLeft(id, s) <= 3 ? `<small style="color:#ff5a5f;font-weight:600">осталось ${stockLeft(id, s)}</small>` : ''}</button>` }).join('')}</div>` : ''}
     ${p.sizes.length === 1 && stockLeft(id, p.sizes[0]) <= 3 ? `<div style="color:#ff5a5f;font-size:13px;font-weight:600;margin-top:10px">${stockLeft(id, p.sizes[0]) ? 'Осталось ' + stockLeft(id, p.sizes[0]) + ' шт.' : 'Нет в наличии'}</div>` : ''}
-    <button class="btn acc block" style="margin-top:16px" onclick="addToCart('${id}')">${p.preorder ? 'В корзину · предзаказ' : 'В корзину'}</button>${p.preorder ? '<div class="mut" style="margin-top:10px;font-size:12px;text-align:center">ⓘ Сроки: <b style="color:#fff">В ЯНВАРЕ</b></div>' : ''}`);
+    <button class="btn acc block" style="margin-top:16px" onclick="addToCart('${id}')">${p.preorder ? 'В корзину · предзаказ' : 'В корзину'}</button>${p.preorder ? '<div class="mut" style="margin-top:10px;font-size:12px;text-align:center">ⓘ В наличии <b style="color:#fff">с 1 января</b></div>' : ''}`);
 }
 function pickSize(el, s) { document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); el.classList.add('on'); pSel = s; haptic() }
 function addToCart(id) {
