@@ -54,53 +54,6 @@
       "shortDescription": "100% Acrylic"
     },
     {
-      "id": "redline",
-      "name": "LONGSLEEVE «REDLINE»",
-      "tag": "03 / LONGSLEEVE",
-      "category": "longsleeve",
-      "folder": "redline",
-      "price": 1880,
-      "salePrice": 1720,
-      "preorder": false,
-      "hidden": false,
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL"
-      ],
-      "soldOutSizes": [],
-      "sizeHints": [
-        {
-          "size": "S",
-          "hint": "150-165 см"
-        },
-        {
-          "size": "M",
-          "hint": "165-175 см"
-        },
-        {
-          "size": "L",
-          "hint": "175-185 см"
-        },
-        {
-          "size": "XL",
-          "hint": "185+ см"
-        }
-      ],
-      "images": [
-        "/assets/redline/redline_main.webp",
-        "/assets/redline/redline_1.webp",
-        "/assets/redline/redline_2.webp",
-        "/assets/redline/redline_3.webp",
-        "/assets/redline/redline_4.webp",
-        "/assets/redline/redline_macro.webp"
-      ],
-      "sizeChart": "/assets/redline/redline_size_chart.webp",
-      "description": "Чёрный лонгслив в стиле Y2K и контрастными бордовыми рукавами.\n\nТрафаретная печать, трикотаж, плотность 210 г/м²",
-      "shortDescription": "Лонгслив DEST BB"
-    },
-    {
       "id": "jesus",
       "name": "LONGSLEEVE «JESUS»",
       "tag": "04 / LONGSLEEVE",
@@ -152,6 +105,53 @@
       "sizeChart": "",
       "description": "Шелкотрафарет, трикотаж, плотность 200 г/м²",
       "shortDescription": "Шелкотрафарет, трикотаж 200 г/м²"
+    },
+    {
+      "id": "redline",
+      "name": "LONGSLEEVE «REDLINE»",
+      "tag": "03 / LONGSLEEVE",
+      "category": "longsleeve",
+      "folder": "redline",
+      "price": 1880,
+      "salePrice": 1720,
+      "preorder": false,
+      "hidden": false,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "soldOutSizes": [],
+      "sizeHints": [
+        {
+          "size": "S",
+          "hint": "150-165 см"
+        },
+        {
+          "size": "M",
+          "hint": "165-175 см"
+        },
+        {
+          "size": "L",
+          "hint": "175-185 см"
+        },
+        {
+          "size": "XL",
+          "hint": "185+ см"
+        }
+      ],
+      "images": [
+        "/assets/redline/redline_main.webp",
+        "/assets/redline/redline_1.webp",
+        "/assets/redline/redline_2.webp",
+        "/assets/redline/redline_3.webp",
+        "/assets/redline/redline_4.webp",
+        "/assets/redline/redline_macro.webp"
+      ],
+      "sizeChart": "/assets/redline/redline_size_chart.webp",
+      "description": "Чёрный лонгслив в стиле Y2K и контрастными бордовыми рукавами.\n\nТрафаретная печать, трикотаж, плотность 210 г/м²",
+      "shortDescription": "Лонгслив DEST BB"
     },
     {
       "id": "scarf",
