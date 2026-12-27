@@ -32,9 +32,9 @@
       "tag": "02 / SCARF",
       "category": "scarf",
       "folder": "untitled",
-      "price": 888,
+      "price": 890,
       "salePrice": 775,
-      "preorder": true,
+      "preorder": false,
       "hidden": false,
       "sizes": [
         "200х21 см"
