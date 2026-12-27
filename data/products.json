@@ -159,9 +159,9 @@
       "tag": "05 / SCARF",
       "category": "scarf",
       "folder": "great-schema",
-      "price": 999,
+      "price": 1000,
       "salePrice": 888,
-      "preorder": true,
+      "preorder": false,
       "hidden": false,
       "sizes": [
         "200×21 см"
