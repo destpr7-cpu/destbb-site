@@ -159,7 +159,7 @@ h1{font-size:22px;margin:0 0 4px}
 <body>
 <div id="root"></div>
 <div class="toast" id="toast"></div>
-<input type="file" id="fileIn" accept="image/*" multiple class="hide">
+<input type="file" id="fileIn" accept="image/*,.heic,.heif" multiple class="hide">
 
 <script>
 'use strict';
@@ -485,7 +485,17 @@ function bindDrop(el, getKey) {
 }
 function uploadTo(key) { const inp = $('#fileIn'); inp.value = ''; inp.onchange = () => upload([...inp.files], key); inp.click(); }
 /* ужимаем: длинная сторона до 2000 px, webp ~0.86 — фото весит 200–500 КБ вместо 3 МБ */
+const isHeic = f => /\.(heic|heif)$/i.test(f.name) || /heic|heif/i.test(f.type);
+let heicLib;
+async function fromHeic(file) {
+  heicLib = heicLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'; s.onload = () => res(window.heic2any); s.onerror = () => rej(new Error('не загрузился конвертер HEIC')); document.head.appendChild(s); });
+  const conv = await heicLib;
+  let out = await conv({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+  if (Array.isArray(out)) out = out[0];
+  return new File([out], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
 async function shrink(file) {
+  if (isHeic(file)) file = await fromHeic(file);
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
   const bmp = await createImageBitmap(file).catch(() => null); if (!bmp) return { blob: file, ext: 'jpg' };
   const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
@@ -496,7 +506,9 @@ async function shrink(file) {
 }
 const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 async function upload(files, key) {
-  files = files.filter(f => f.type.startsWith('image/')); if (!files.length) return [];
+  const all = files; files = files.filter(f => f.type.startsWith('image/') || isHeic(f));
+  if (files.length < all.length) toast(`Пропущено ${all.length - files.length} файл(ов): это не фото (видео и т.п. сюда не грузятся)`, 5000);
+  if (!files.length) return [];
   await loadFolder(key).catch(() => {});
   const names = new Set((S.media[key] || []).map(f => f.name)), done = [];
   for (let i = 0; i < files.length; i++) {
