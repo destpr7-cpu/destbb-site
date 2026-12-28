@@ -3,7 +3,10 @@
 const db = require('./_db');
 
 const KEY = 'stock';
-const field = (id, size) => `${id}|${size}`;
+// Размер, который делаем из другого (sizeNotes[].from в products.json: S = M с укороченными рукавами), списывается с него
+const FROM = {};
+for (const p of require('../data/products.json').products || []) for (const n of p.sizeNotes || []) if (n && n.size && n.from && n.size !== n.from) FROM[`${p.id}|${n.size}`] = `${p.id}|${n.from}`;
+const field = (id, size) => FROM[`${id}|${size}`] || `${id}|${size}`;
 
 // Проверить и списать всё одним атомарным действием (Lua выполняется в Redis целиком).
 // Если чего-то не хватает — ничего не списывается.
@@ -42,6 +45,7 @@ async function release(taken) {
 async function getAll() {
   const o = await db.hgetall(KEY), out = {};
   for (const [k, v] of Object.entries(o)) out[k] = Math.max(0, Number(v) || 0);
+  for (const [k, src] of Object.entries(FROM)) { if (src in out) out[k] = out[src]; else delete out[k]; }
   return out;
 }
 
