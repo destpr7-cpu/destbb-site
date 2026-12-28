@@ -25,6 +25,8 @@ const items = (data.products || []).filter(p => {
 
 const hintsOf = p => Object.fromEntries(arr(p.sizeHints).filter(h => h && h.size).map(h => [h.size, h.hint || '']));
 
+const notesOf = p => Object.fromEntries(arr(p.sizeNotes).filter(n => n && n.size && n.note).map(n => [n.size, n.note]));
+
 // Формат index.html
 const site = {};
 for (const p of items) {
@@ -36,6 +38,7 @@ for (const p of items) {
   o.sizes = arr(p.sizes);
   if (arr(p.soldOutSizes).length) o.soldOutSizes = arr(p.soldOutSizes);
   const h = hintsOf(p); if (Object.keys(h).length) o.sizeHints = h;
+  const nt = notesOf(p); if (Object.keys(nt).length) o.sizeNotes = nt;
   o.images = arr(p.images);
   if (p.sizeChart) o.sizeChart = p.sizeChart;
   o.description = p.description || '';
@@ -52,6 +55,7 @@ for (const p of items) {
   if (arr(p.soldOutSizes).length) o.soldOut = arr(p.soldOutSizes);
   const h = hintsOf(p);
   if (Object.keys(h).length) o.hints = Object.fromEntries(Object.entries(h).map(([k, v]) => [k, String(v).replace(/\s*см\.?$/i, '').replace(/-/g, '–')]));
+  const nt = notesOf(p); if (Object.keys(nt).length) o.notes = nt;
   o.cat = CAT_LABEL[p.category] || 'Товар';
   if (p.preorder) o.preorder = true;
   o.imgs = arr(p.images).concat(p.sizeChart ? [p.sizeChart] : []);
