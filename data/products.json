@@ -1,6 +1,43 @@
 {
   "products": [
     {
+      "id": "jeff",
+      "name": "LONGSLEEVE «JEFF THE K1773R»",
+      "tag": "06 / LONGSLEEVE",
+      "category": "longsleeve",
+      "folder": "jeff",
+      "price": 1720,
+      "salePrice": 1600,
+      "preorder": false,
+      "hidden": true,
+      "sizes": [
+        "M",
+        "L",
+        "XL"
+      ],
+      "soldOutSizes": [],
+      "sizeHints": [
+        {
+          "size": "M",
+          "hint": "165-175 см"
+        },
+        {
+          "size": "L",
+          "hint": "180-190 см"
+        },
+        {
+          "size": "XL",
+          "hint": "190+ см"
+        }
+      ],
+      "images": [
+        "/assets/jeff/jeff_teaser.jpg"
+      ],
+      "sizeChart": "",
+      "description": "Чёрный оверсайз лонгслив с пиксельным принтом.\n\nТрикотаж ",
+      "shortDescription": "Оверсайз лонгслив, пиксельный принт"
+    },
+    {
       "id": "scarf2r",
       "name": "DESIGNER SCARF «2R»",
       "tag": "01 / SCARF",
@@ -175,48 +212,6 @@
       "sizeChart": "",
       "description": "100% акрил. 200×21 см",
       "shortDescription": "200×21 см · 100% акрил · предзаказ"
-    },
-    {
-      "id": "jeff",
-      "name": "LONGSLEEVE «JEFF THE K1773R»",
-      "tag": "06 / LONGSLEEVE",
-      "category": "longsleeve",
-      "folder": "jeff",
-      "price": 1890,
-      "salePrice": "",
-      "preorder": false,
-      "hidden": true,
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL"
-      ],
-      "soldOutSizes": [],
-      "sizeHints": [
-        {
-          "size": "S",
-          "hint": "150-165 см"
-        },
-        {
-          "size": "M",
-          "hint": "165-175 см"
-        },
-        {
-          "size": "L",
-          "hint": "175-185 см"
-        },
-        {
-          "size": "XL",
-          "hint": "185+ см"
-        }
-      ],
-      "images": [
-        "/assets/jeff/jeff_teaser.jpg"
-      ],
-      "sizeChart": "",
-      "description": "Чёрный оверсайз лонгслив с пиксельным принтом.\n\nДроп 28 декабря.",
-      "shortDescription": "Оверсайз лонгслив, пиксельный принт"
     }
   ]
 }
