@@ -66,6 +66,8 @@ input:focus,select:focus,textarea:focus{border-color:#3a3a40}
 .sz{min-width:56px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;text-align:center}
 .sz small{display:block;font-size:10px;color:var(--mut);font-weight:600;margin-top:2px}
 .sz.on{border-color:var(--text);background:#fff;color:#000}.sz.on small{color:#444}
+.sz.alt{background:#1f0a0e;border-color:#e0182d;color:#ff6b7a}.sz.alt small{color:#e79aa3}.sz.alt.on{background:#e0182d;border-color:#e0182d;color:#fff}.sz.alt.on small{color:#fff}
+.szNote{display:none;margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#1f0a0e;color:#f2f2f2;font-size:13px;line-height:1.45}
 .sz.off{opacity:.35;text-decoration:line-through}
 .ci{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ci img{width:62px;height:76px;object-fit:cover;border-radius:12px;background:#0d0d0f}
@@ -224,16 +226,18 @@ function renderShop() {
 let pSel = null;
 function openProduct(id) {
   const p = P[id]; pSel = p.sizes.length === 1 ? p.sizes[0] : null; haptic();
+  pNotes = p.notes || {};
   sheet(`<div class="gal">${p.imgs.map(s => imgTag(s, 1080, 'loading="lazy"')).join('')}</div>
     <div class="mut">${p.cat}${p.imgs.length > 1 ? ' · листай фото →' : ''}</div>
     <div class="h1" style="font-size:21px;margin-left:0">${esc(p.name)}</div>
     <div class="price" style="margin:0 0 8px"><b style="font-size:20px">${money(p.price)}</b>${p.old ? `<s>${money(p.old)}</s>` : ""}</div>
     <div class="mut" style="font-size:13.5px">${esc(p.desc)}</div>
-    ${p.sizes.length > 1 ? `<label class="l">Размер (рост, см)</label><div class="sizes">${p.sizes.map(s => { const off = (p.soldOut || []).includes(s); return `<button class="sz ${off ? 'off' : ''}" ${off ? 'disabled' : ''} onclick="pickSize(this,'${s}')">${s}<small>${off ? 'нет' : (p.hints && p.hints[s]) || ''}</small>${!off && stockLeft(id, s) <= 3 ? `<small style="color:#ff5a5f;font-weight:600">осталось ${stockLeft(id, s)}</small>` : ''}</button>` }).join('')}</div>` : ''}
+    ${p.sizes.length > 1 ? `<label class="l">Размер (рост, см)</label><div class="sizes">${p.sizes.map(s => { const off = (p.soldOut || []).includes(s); return `<button class="sz ${off ? 'off' : ''} ${p.notes && p.notes[s] ? 'alt' : ''}" ${off ? 'disabled' : ''} onclick="pickSize(this,'${s}')">${s}<small>${off ? 'нет' : (p.hints && p.hints[s]) || ''}</small>${!off && stockLeft(id, s) <= 3 ? `<small style="color:#ff5a5f;font-weight:600">осталось ${stockLeft(id, s)}</small>` : ''}</button>` }).join('')}</div><div class="szNote" id="szNote"></div>` : ''}
     ${p.sizes.length === 1 && stockLeft(id, p.sizes[0]) <= 3 ? `<div style="color:#ff5a5f;font-size:13px;font-weight:600;margin-top:10px">${stockLeft(id, p.sizes[0]) ? 'Осталось ' + stockLeft(id, p.sizes[0]) + ' шт.' : 'Нет в наличии'}</div>` : ''}
     <button class="btn acc block" style="margin-top:16px" onclick="addToCart('${id}')">${p.preorder ? 'В корзину · предзаказ' : 'В корзину'}</button>${p.preorder ? '<div class="mut" style="margin-top:10px;font-size:12px;text-align:center">ⓘ В наличии <b style="color:#fff">с 1 января</b></div>' : ''}`);
 }
-function pickSize(el, s) { document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); el.classList.add('on'); pSel = s; haptic() }
+let pNotes = {};
+function pickSize(el, s) { const nt = document.getElementById('szNote'); if (nt) { nt.textContent = pNotes[s] || ''; nt.style.display = pNotes[s] ? 'block' : 'none' } document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); el.classList.add('on'); pSel = s; haptic() }
 function addToCart(id) {
   if (!pSel) { toast('Выбери размер'); return }
   if ((P[id].soldOut || []).includes(pSel) || !stockLeft(id, pSel)) { toast('Этого размера нет в наличии'); return }
