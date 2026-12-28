@@ -264,6 +264,7 @@ function clean(p) {
     price: num(p.price), salePrice: num(p.salePrice) || null, preorder: !!p.preorder, hidden: !!p.hidden,
     sizes: (p.sizes || []).filter(Boolean), soldOutSizes: (p.soldOutSizes || []).filter(s => (p.sizes || []).includes(s)),
     sizeHints: (p.sizeHints || []).filter(h => h && h.size && h.hint && (p.sizes || []).includes(h.size)),
+    ...((p.sizeNotes || []).length ? { sizeNotes: p.sizeNotes.filter(n => n && n.size && (p.sizes || []).includes(n.size)) } : {}),
     images: (p.images || []).filter(Boolean), sizeChart: p.sizeChart || '', description: p.description || '', shortDescription: p.shortDescription || '' };
   return o;
 }
@@ -361,6 +362,7 @@ function renderEditor() {
           <label class="chk"><input type="checkbox" data-sold="${esc(s)}" ${(p.soldOutSizes || []).includes(s) ? 'checked' : ''}>нет в наличии</label><button class="btn sm" title="Удалить размер" onclick="rmSize(${i})">✕</button></div>`).join('')}
         <div style="display:flex;gap:8px;margin-top:6px"><input id="newSize" placeholder="Новый размер: XXL или One size" style="max-width:260px" onkeydown="if(event.key==='Enter')addSize()"><button class="btn sm" onclick="addSize()">+ Размер</button></div>
         <div class="hint" style="margin-top:8px;font-size:12px;color:#6d6d75">Количество штук по размерам — во вкладке «📦 Остатки». Там же размер сам выключается, когда кончился.</div>
+        ${(p.sizeNotes || []).map((n, i) => `<div class="f" style="margin-top:14px"><label>Текст при выборе размера ${esc(n.size)}${n.from ? ' (остаток общий с ' + esc(n.from) + ')' : ''}</label><textarea rows="4" data-note="${i}">${esc(n.note)}</textarea></div>`).join('')}
         <div class="f" style="margin-top:14px"><label>Размерная сетка (картинка)</label>
           <div style="display:flex;gap:10px;align-items:center">${p.sizeChart ? `<div class="th" style="width:80px;cursor:default">${img(p.sizeChart, 160)}<button class="x" onclick="setChart('')">✕</button></div>` : ''}<button class="btn sm" onclick="openPicker('chart')">${p.sizeChart ? 'Заменить' : '+ Выбрать картинку'}</button></div></div>
       </div>
@@ -405,6 +407,7 @@ function bindEditor(p) {
     const s = el.dataset.hint; p.sizeHints = (p.sizeHints || []).filter(h => h.size !== s); if (el.value.trim()) p.sizeHints.push({ size: s, hint: el.value.trim() });
     p.sizeHints.sort((a, b) => p.sizes.indexOf(a.size) - p.sizes.indexOf(b.size)); markDirty(); renderPreview();
   }));
+  v.querySelectorAll('[data-note]').forEach(el => el.addEventListener('input', () => { p.sizeNotes[+el.dataset.note].note = el.value; markDirty(); }));
   v.querySelectorAll('[data-sold]').forEach(el => el.addEventListener('change', () => {
     const s = el.dataset.sold; p.soldOutSizes = (p.soldOutSizes || []).filter(x => x !== s); if (el.checked) p.soldOutSizes.push(s); markDirty(); renderPreview();
   }));
@@ -605,6 +608,7 @@ async function migrate() {
 
 /* ----- остатки ----- */
 function stockStatus(p, s, v) {
+  const from = ((p.sizeNotes || []).find(n => n.size === s) || {}).from; if (from) return ['', 'берётся из ' + from + ', меняй там'];
   if ((p.soldOutSizes || []).includes(s)) return ['manual', 'отмечен «нет в наличии» в товаре'];
   if (v === '' || v == null) return ['', 'не считаем — без ограничений'];
   v = Number(v);
