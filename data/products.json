@@ -11,12 +11,17 @@
       "preorder": false,
       "hidden": false,
       "sizes": [
+        "S",
         "M",
         "L",
         "XL"
       ],
       "soldOutSizes": [],
       "sizeHints": [
+        {
+          "size": "S",
+          "hint": "150-160 см"
+        },
         {
           "size": "M",
           "hint": "165-175 см"
@@ -30,6 +35,13 @@
           "hint": "190+ см"
         }
       ],
+      "sizeNotes": [
+        {
+          "size": "S",
+          "from": "M",
+          "note": "S мы не шили, но выход есть. M по длине сядет на ваш рост нормально, а вот рукава будут очень длинными. Решение простое: укоротим рукава под вас, и будет идеально. Напишите свой рост в комментарии к заказу."
+        }
+      ],
       "images": [
         "/assets/jeff/jeff-1-dlya-sayta.webp",
         "/assets/jeff/jeff-2.webp",
@@ -39,7 +51,7 @@
         "/assets/jeff/jeff-6.webp"
       ],
       "sizeChart": "/assets/jeff/jeff_size_chart.webp",
-      "description": "Чёрный оверсайз лонгслив с пиксельным принтом.\n\nТрикотаж ",
+      "description": "Чёрный оверсайз лонгслив с пиксельным принтом.\n\nТрикотаж 200 г/м², 95% хлопок, 5% лайкра.",
       "shortDescription": "Оверсайз лонгслив, пиксельный принт"
     },
     {
