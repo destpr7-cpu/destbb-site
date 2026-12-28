@@ -9,7 +9,7 @@
       "price": 1720,
       "salePrice": 1600,
       "preorder": false,
-      "hidden": true,
+      "hidden": false,
       "sizes": [
         "M",
         "L",
