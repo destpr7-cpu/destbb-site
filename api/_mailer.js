@@ -2,7 +2,7 @@
 // Файл начинается с "_", поэтому Vercel НЕ делает из него отдельный эндпоинт.
 //
 // Способ 1 (основной) — Resend. Переменные окружения в Vercel:
-//   RESEND_API_KEY  — ключ из resend.com (re_...)
+//   RESEND_API_KEY  — ключ из resend.com (re_...) — прописан интеграцией Resend ↔ Vercel
 //   MAIL_FROM       — от кого, например: DEST BB <orders@destbb.com>
 //                     (домен destbb.com должен быть подтверждён в Resend)
 // Способ 2 (запасной) — Gmail:
