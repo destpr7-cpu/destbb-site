@@ -73,7 +73,7 @@ function buildMail({ number, name, items, ttn }) {
     `Трек-номер: ${ttn}`,
     `Отследить: ${url}`,
     '',
-    'Если будут вопросы — просто ответь на это письмо или напиши нам в Telegram/Instagram.',
+    'Если будут вопросы — просто ответь на это письмо или напиши нам: Telegram @gerytw (t.me/gerytw), Instagram @dest.bb.',
     '',
     `— Your order ${number} has been shipped via ${carrierEn}. Tracking number: ${ttn}`,
     '',
@@ -89,7 +89,7 @@ function buildMail({ number, name, items, ttn }) {
     <p style="margin:0 0 6px;font-size:14px;color:#a8a8a8">Служба доставки: ${esc(carrier)}</p>
     <p style="margin:0 0 20px;font-size:18px">Трек-номер: <b style="font-family:monospace;letter-spacing:1px">${esc(ttn)}</b></p>
     <a href="${esc(url)}" style="display:inline-block;background:#eaeaea;color:#0b0b0b;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px">Отследить посылку</a>
-    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">Если будут вопросы — просто ответь на это письмо или напиши нам в Telegram/Instagram.</p>
+    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">Если будут вопросы — просто ответь на это письмо или напиши нам: Telegram <a href="https://t.me/gerytw" style="color:#bdbdbd">@gerytw</a>, Instagram <a href="https://www.instagram.com/dest.bb/" style="color:#bdbdbd">@dest.bb</a>.</p>
     <p style="margin:8px 0 0;font-size:12px;color:#6a6a6a">Your order ${esc(number)} has been shipped via ${esc(carrierEn)}. Tracking number: ${esc(ttn)}</p>
     <p style="margin:20px 0 0;font-size:12px;color:#6a6a6a"><a href="https://destbb.com" style="color:#8a8a8a">destbb.com</a></p>
   </div></body></html>`;
@@ -123,10 +123,10 @@ function buildAcceptedMail({ number, name, items, total, isUa }) {
     items.length ? '\n' + items.map(i => '• ' + i).join('\n') : '',
     total ? `\nИтого: ${total}` : '',
     '',
-    isUa ? 'Отправим Новой Почтой в течение 1–2 рабочих дней. Как только посылка уйдёт — пришлём трек-номер на эту почту.'
+    isUa ? 'Как только посылка уйдёт — пришлём трек-номер на эту почту.'
          : 'Мы свяжемся с тобой, чтобы подтвердить доставку. Трек-номер пришлём на эту почту после отправки.',
     '',
-    'Вопросы — просто ответь на это письмо или напиши нам в Telegram/Instagram.',
+    'Вопросы — просто ответь на это письмо или напиши нам: Telegram @gerytw (t.me/gerytw), Instagram @dest.bb.',
     '',
     `— We received your order ${number}. We will email you the tracking number once it ships.`,
     '', 'DEST BB · destbb.com'
@@ -138,8 +138,8 @@ function buildAcceptedMail({ number, name, items, total, isUa }) {
     <p style="margin:0 0 16px;font-size:16px">Мы получили твой заказ <b>${esc(number)}</b> 🖤</p>
     ${items.length ? `<div style="margin:0 0 14px;padding:12px 14px;background:#1c1c1c;border-radius:8px;font-size:14px;line-height:1.6">${items.map(i => '• ' + esc(i)).join('<br>')}</div>` : ''}
     ${total ? `<p style="margin:0 0 16px;font-size:16px">Итого: <b>${esc(total)}</b></p>` : ''}
-    <p style="margin:0 0 6px;font-size:14px;color:#bdbdbd;line-height:1.6">${isUa ? 'Отправим Новой Почтой в течение 1–2 рабочих дней. Как только посылка уйдёт — пришлём трек-номер на эту почту.' : 'Мы свяжемся с тобой, чтобы подтвердить доставку. Трек-номер пришлём на эту почту после отправки.'}</p>
-    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">Вопросы — просто ответь на это письмо или напиши нам в Telegram/Instagram.</p>
+    <p style="margin:0 0 6px;font-size:14px;color:#bdbdbd;line-height:1.6">${isUa ? 'Как только посылка уйдёт — пришлём трек-номер на эту почту.' : 'Мы свяжемся с тобой, чтобы подтвердить доставку. Трек-номер пришлём на эту почту после отправки.'}</p>
+    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">Вопросы — просто ответь на это письмо или напиши нам: Telegram <a href="https://t.me/gerytw" style="color:#bdbdbd">@gerytw</a>, Instagram <a href="https://www.instagram.com/dest.bb/" style="color:#bdbdbd">@dest.bb</a>.</p>
     <p style="margin:8px 0 0;font-size:12px;color:#6a6a6a">We received your order ${esc(number)}. We will email you the tracking number once it ships.</p>
     <p style="margin:20px 0 0;font-size:12px;color:#6a6a6a"><a href="https://destbb.com" style="color:#8a8a8a">destbb.com</a></p>
   </div></body></html>`;
