@@ -112,3 +112,33 @@ function applyPayment(file, cardRe, paypalRe) {
 applyPayment('index.html', /class="cardNumber">([\d ]{12,23})</, /class="payEmail">([^<]+)</);
 applyPayment('app.html', /const CARD = '([\d ]{12,23})'/, /PAYPAL = '([^']+)'/);
 if (card || paypal) console.log('реквизиты оплаты обновлены');
+
+// ---------- Украинская версия: uk.html собирается из готового index.html по словарю data/uk.json ----------
+function buildUk() {
+  const dict = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/uk.json'), 'utf8')).text;
+  let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\/\*(?!\/?CMS)[^*]*\*\//g, '');
+  const names = new Intl.DisplayNames(['uk'], { type: 'region' });
+  const q = s => s.replace(/['’ʼ]/g, '’');
+  const SHORT = { US: 'США', HK: 'Гонконг', MO: 'Макао', ZA: 'ПАР', CF: 'ЦАР', AE: 'ОАЕ', MM: 'М’янма', PS: 'Палестина' };
+  const nm = c => SHORT[c] || q(names.of(c));
+  html = html.replace(/\['([A-Z]{2})','[^']+'\]/g, (m, c) => `['${c}','${nm(c)}']`)
+    .replace(/\{code:'([A-Z]{2})',name:'[^']+'/g, (m, c) => `{code:'${c}',name:'${nm(c)}'`);
+  const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
+  const re = new RegExp('(?<![А-Яа-яЁёІіЇїЄєҐґ])(?:' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|') + ')(?![А-Яа-яЁёІіЇїЄєҐґ])', 'g');
+  html = html.replace(re, m => q(dict[m]));
+  html = html.replace('<html lang="ru">', '<html lang="uk">').split(`setLang('uk')" aria-label="Українська">UA<`).join(`setLang('ru')" aria-label="Русский">RU<`)
+    .split("localeCompare(b.name,'ru')").join("localeCompare(b.name,'uk')");
+  // В украинской версии криптовалюты среди способов оплаты нет
+  html = html.replace(/<div class="option" data-pay="crypto"[^>]*>[^<]*<\/div>/, '');
+  // Ошибки сервера приходят по-русски — переводим их прямо перед показом
+  const srv = Object.fromEntries(['Прикрепите чек об оплате', 'Файл чека слишком большой', 'Чек должен быть изображением (JPG/PNG/WEBP) или PDF', 'осталось только', 'закончился', 'Уменьши количество в корзине.', 'Убери его из корзины.', 'Не удалось отправить заказ, попробуйте ещё раз', 'Ошибка сервера, попробуйте ещё раз или напишите в Telegram'].map(k => [k, q(dict[k])]));
+  html = html.replace('</head>', `<script>(function(){var d=${JSON.stringify(srv)},a=window.alert;window.alert=function(m){m=String(m);for(var k in d)m=m.split(k).join(d[k]);a.call(window,m)}})()</script></head>`);
+  const left = html.replace(/<script>\(function\(\)\{var d=.*?<\/script>/, '').split('\n').flatMap(l => (l.match(/[^<>'"`{}]*[ЫыЭэЁёЪъ][^<>'"`{}]*/g) || []).map(x => x.trim())).filter(x => x !== 'Русский');
+  if (left.length) console.warn('uk.html: нет перевода в data/uk.json для:\n  ' + [...new Set(left)].slice(0, 20).join('\n  '));
+  fs.writeFileSync(path.join(ROOT, 'uk.html'), html);
+  console.log('uk.html собран');
+}
+buildUk();
+
+// На Vercel «/» отдаёт ru.html или uk.html (язык выбирает vercel.json: cookie lang, затем страна), поэтому index.html там переименовываем
+if (process.env.VERCEL) fs.renameSync(path.join(ROOT, 'index.html'), path.join(ROOT, 'ru.html'));
