@@ -80,6 +80,7 @@ function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o
       '🚚 <b>Доставка</b> · Украина, Новая Почта',
       field('👤', d.name), d.phone ? `📞 <code>${esc(clip(d.phone, 30))}</code>` : '',
       field('📍', [clip(d.city, 70), clip(d.branch, 30) ? `отделение ${clip(d.branch, 30)}` : ''].filter(Boolean).join(', '), 120),
+      field('✉️', d.email),
       tg ? `✈️ ${esc(tg.startsWith('@') ? tg : '@' + tg)}` : '', comment ? `💬 <i>${esc(comment)}</i>` : ''
     ]);
   } else {
@@ -232,6 +233,13 @@ module.exports = async function handler(req, res) {
     if (tgUser || q.promo) try { await L.commitOrder({ orderNumber, tgUser, q, goods: subtotal, total, phone: d.phone, itemsText, shipLabel }); }
     catch (e) { console.error('loyalty commit failed:', e.message); }
     reserved = null; // заказ ушёл — списание окончательное
+    // Письмо «заказ принят» (если клиент оставил email и почта настроена). Ошибка письма заказ не ломает.
+    try {
+      const M = require('./_mailer');
+      await M.sendAcceptedMail({ email: clip(d.email, 120), number: orderNumber, name: clip(d.name, 60), isUa,
+        items: items.map(i => `${i.name.replace(/ ·.*$/, '')}${i.size ? ' · ' + i.size : ''} × ${i.qty}`),
+        total: isRequest ? '' : priceLabel(total) });
+    } catch (e) { console.error('accepted mail failed:', e.message); }
     return res.status(200).json({ ok: true, orderNumber, total, discount: q.discount, pct: q.pct });
   } catch (e) {
     console.error(e);
