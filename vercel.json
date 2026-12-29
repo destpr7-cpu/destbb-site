@@ -7,6 +7,14 @@
       "destination": "/app.html"
     },
     {
+      "source": "/info",
+      "destination": "/info.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/ru.html"
+    },
+    {
       "source": "/products/:slug([a-z0-9-]+)",
       "has": [
         {
@@ -18,8 +26,78 @@
       "destination": "/api/product?slug=:slug"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "lang",
+          "value": "ru"
+        }
+      ],
+      "destination": "/ru.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "lang",
+          "value": "uk"
+        }
+      ],
+      "destination": "/uk.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": "UA"
+        }
+      ],
+      "destination": "/uk.html"
+    },
+    {
+      "source": "/",
+      "destination": "/ru.html"
+    },
+    {
       "source": "/products/:slug([a-z0-9-]+)",
-      "destination": "/index.html"
+      "has": [
+        {
+          "type": "cookie",
+          "key": "lang",
+          "value": "ru"
+        }
+      ],
+      "destination": "/ru.html"
+    },
+    {
+      "source": "/products/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "lang",
+          "value": "uk"
+        }
+      ],
+      "destination": "/uk.html"
+    },
+    {
+      "source": "/products/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": "UA"
+        }
+      ],
+      "destination": "/uk.html"
+    },
+    {
+      "source": "/products/:slug([a-z0-9-]+)",
+      "destination": "/ru.html"
     }
   ],
   "headers": [
