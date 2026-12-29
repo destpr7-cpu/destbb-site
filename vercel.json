@@ -19,17 +19,6 @@
       "destination": "/ru.html"
     },
     {
-      "source": "/products/:slug([a-z0-9-]+)",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": "(?i).*(facebookexternalhit|meta-externalagent|facebot|telegrambot|whatsapp|twitterbot|slackbot|discordbot|linkedinbot|vkshare|viber|skypeuripreview).*"
-        }
-      ],
-      "destination": "/api/product?slug=:slug"
-    },
-    {
       "source": "/",
       "has": [
         {
@@ -75,7 +64,7 @@
           "value": "ru"
         }
       ],
-      "destination": "/ru.html"
+      "destination": "/p/ru/:slug/index.html"
     },
     {
       "source": "/products/:slug([a-z0-9-]+)",
@@ -86,7 +75,7 @@
           "value": "uk"
         }
       ],
-      "destination": "/uk.html"
+      "destination": "/p/uk/:slug/index.html"
     },
     {
       "source": "/products/:slug([a-z0-9-]+)",
@@ -97,11 +86,11 @@
           "value": "UA"
         }
       ],
-      "destination": "/uk.html"
+      "destination": "/p/uk/:slug/index.html"
     },
     {
       "source": "/products/:slug([a-z0-9-]+)",
-      "destination": "/ru.html"
+      "destination": "/p/ru/:slug/index.html"
     }
   ],
   "headers": [
