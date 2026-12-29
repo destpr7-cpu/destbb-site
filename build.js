@@ -137,8 +137,67 @@ function buildUk() {
   if (left.length) console.warn('uk.html: нет перевода в data/uk.json для:\n  ' + [...new Set(left)].slice(0, 20).join('\n  '));
   fs.writeFileSync(path.join(ROOT, 'uk.html'), html);
   console.log('uk.html собран');
+  return t => q(t.replace(re, m => dict[m]));
 }
-buildUk();
+const toUk = buildUk();
+
+// ---------- SEO: заголовки, описания, превью ссылок, страницы товаров p/ru|uk/<товар>/index.html, sitemap.xml, 404.html ----------
+// Всё берётся из data/products.json, при добавлении товара в админке обновляется само.
+function buildSeo() {
+  const SITE = 'https://destbb.com';
+  const { PRODUCTS } = require('./api/_catalog');
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const abs = u => (/^https?:/.test(u) ? u : SITE + encodeURI(u));
+  const slugOf = id => (id === 'scarf' ? 'great-schema' : id);
+  const T = {
+    ru: { file: 'index.html', locale: 'ru_UA', kind: { scarf: 'Вязаный шарф', longsleeve: 'Лонгслив' }, buy: 'купить в dest.bb', sizes: 'Размеры', price: 'Цена', ship: 'Доставка по Украине и за границу.',
+      title: 'dest.bb — лонгсливы и вязаные шарфы с авторским дизайном', desc: 'Лонгсливы и вязаные шарфы с авторской графикой, небольшие дропы. Доставка по Украине Новой почтой и за границу.' },
+    uk: { file: 'uk.html', locale: 'uk_UA', kind: { scarf: 'В’язаний шарф', longsleeve: 'Лонгслів' }, buy: 'купити в dest.bb', sizes: 'Розміри', price: 'Ціна', ship: 'Доставка по Україні та за кордон.',
+      title: 'dest.bb — лонгсліви та в’язані шарфи з авторським дизайном', desc: 'Лонгсліви та в’язані шарфи з авторською графікою, невеликі дропи. Доставка по Україні Новою поштою та за кордон.' }
+  };
+  const page = (html, m) => {
+    const tags = [['name', 'description', m.desc], ['property', 'og:type', m.type], ['property', 'og:site_name', 'dest.bb'], ['property', 'og:locale', m.locale], ['property', 'og:title', m.ogTitle || m.title],
+      ['property', 'og:description', m.ogDesc || m.desc], ['property', 'og:url', m.url], ['property', 'og:image', m.image], ['name', 'twitter:card', 'summary_large_image']]
+      .map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}">`).join('');
+    const ld = `<script type="application/ld+json">${JSON.stringify(m.ld).replace(/</g, '\\u003c')}</script>`;
+    return html.replace(/<!--SEO-->.*?<!--\/SEO-->/s, '').replace(/<title>[^<]*<\/title>/, () => `<title>${esc(m.title)}</title><!--SEO-->${tags}<link rel="canonical" href="${m.url}">${ld}<!--/SEO-->`);
+  };
+  for (const [lang, t] of Object.entries(T)) {
+    const f = path.join(ROOT, t.file), base = fs.readFileSync(f, 'utf8');
+    for (const p of items) {
+      const slug = slugOf(p.id), url = `${SITE}/products/${slug}`;
+      const short = (p.name.match(/«([^»]+)»/) || [0, p.name])[1];
+      const title = `${t.kind[p.category] ? `${t.kind[p.category]} «${short}»` : p.name} — ${t.buy}`;
+      const raw = String(p.description || p.shortDescription || '').replace(/Отправка по всему миру[^\n]*/g, '').replace(/\d+\s*[×xх]\s*\d+\s*см\.?/g, '').replace(/100% Acrylic/gi, '100% акрил').replace(/\s+/g, ' ').trim().replace(/([^.!?])$/, '$1.');
+      const about = lang === 'uk' ? toUk(raw) : raw;
+      const price = site[p.id].salePrice || site[p.id].price, sold = arr(p.soldOutSizes), left = arr(p.sizes).filter(s => !sold.includes(s));
+      const desc = `${about} ${left.length ? `${t.sizes}: ${left.join(', ')}. ` : ''}${t.price} ${price} грн. ${t.ship}`.trim();
+      const images = arr(p.images).map(abs);
+      const ld = { '@context': 'https://schema.org', '@type': 'Product', name: `${t.kind[p.category] || ''} ${short}`.trim(), description: about, image: images, sku: p.id, brand: { '@type': 'Brand', name: 'dest.bb' },
+        offers: { '@type': 'Offer', url, price: String(price), priceCurrency: 'UAH', itemCondition: 'https://schema.org/NewCondition', availability: `https://schema.org/${!left.length ? 'OutOfStock' : p.preorder ? 'PreOrder' : 'InStock'}`, seller: { '@type': 'Organization', name: 'dest.bb' } } };
+      const og = PRODUCTS[p.id] || {};
+      const html = page(base, { title, desc, url, image: images[0], type: 'product', locale: t.locale, ogTitle: `${p.name} — dest.bb`, ogDesc: lang === 'ru' && og.price ? `${og.price}. ${p.preorder ? og.desc : og.desc.replace(/ · предзаказ/i, '')}` : desc, ld })
+        .replace('id="galleryImage" src="" alt=""', () => `id="galleryImage" src="" alt="${esc(title.split(' — ')[0])}"`);
+      for (const s of new Set([slug, p.id])) {
+        const dir = path.join(ROOT, 'p', lang, s);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'index.html'), html);
+      }
+    }
+    const ld = { '@context': 'https://schema.org', '@type': 'OnlineStore', name: 'dest.bb', alternateName: 'destbb', url: `${SITE}/`, logo: `${SITE}/apple-touch-icon.png`, email: 'dest.pr7@gmail.com', sameAs: ['https://www.instagram.com/dest.bb'] };
+    fs.writeFileSync(f, page(base, { title: t.title, desc: t.desc, url: `${SITE}/`, image: abs(arr(items[0].images)[0]), type: 'website', locale: t.locale, ld }));
+  }
+  const xml = u => esc(u).replace(/'/g, '&apos;');
+  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+    + `<url><loc>${SITE}/</loc></url>\n` + items.map(p => `<url><loc>${SITE}/products/${slugOf(p.id)}</loc>${arr(p.images).map(i => `<image:image><image:loc>${xml(abs(i))}</image:loc></image:image>`).join('')}</url>\n`).join('') + `<url><loc>${SITE}/info</loc></url>\n</urlset>\n`);
+  fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(ROOT, '404.html'), '<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>404 — dest.bb</title><style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;background:#080808;color:#bbb;font:16px/1.5 Arial,sans-serif;text-align:center;padding:22px;box-sizing:border-box}h1{margin:0;color:#fff;font-size:72px;line-height:1}p{margin:0}a{border:1px solid #444;border-radius:99px;padding:12px 22px;color:#fff;text-decoration:none}</style></head><body><h1>404</h1><p>Такої сторінки немає<br>Такой страницы нет</p><a href="/">dest.bb</a></body></html>\n');
+  const app = path.join(ROOT, 'app.html');
+  const ah = fs.readFileSync(app, 'utf8');
+  if (!ah.includes('name="robots"')) fs.writeFileSync(app, ah.replace('</title>', '</title><meta name="robots" content="noindex">'));
+  console.log(`SEO: ${items.length} товаров × 2 языка, sitemap.xml, robots.txt, 404.html`);
+}
+buildSeo();
 
 // На Vercel «/» отдаёт ru.html или uk.html (язык выбирает vercel.json: cookie lang, затем страна), поэтому index.html там переименовываем
 if (process.env.VERCEL) fs.renameSync(path.join(ROOT, 'index.html'), path.join(ROOT, 'ru.html'));
