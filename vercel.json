@@ -7,6 +7,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/ua",
+      "destination": "/uk.html"
+    },
+    {
       "source": "/info",
       "destination": "/info.html"
     },
