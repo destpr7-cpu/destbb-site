@@ -97,20 +97,28 @@ function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o
   }
   const details = clip(o.paymentDetails, 70);
     const showDetails = o.payment === 'crypto';
-  const paymentNames = { card: 'Карта', paypal: 'PayPal', crypto: 'Криптовалюта' };
+  const paymentNames = { card: 'Карта', paypal: 'PayPal', crypto: 'Криптовалюта', mono: 'Карта / Apple Pay / Google Pay (mono)' };
   const moneyBlock = blocks([
     isRequest ? '' : `💳 <b>Оплата</b> · ${esc(paymentNames[o.payment] || 'Не указано')}`,
     !isRequest && showDetails ? `🔑 <code>${esc(details)}</code>` : '',
     `🧾 Товары: ${priceLabel(subtotal)}`,
     q.discount ? `🏷 Скидка ${q.pct}% (${q.source === 'promo' ? 'промокод ' + esc(q.promo.code) : q.source === 'ref' ? 'реф. ссылка, 1-й заказ' : 'личная скидка'}): −${priceLabel(q.discount)}` : '',
     shippingCost ? `🚚 Доставка: ${priceLabel(shippingCost)}${isUa ? ' · оплачена сразу' : ''}` : (isUa ? '🚚 Доставка: оплата при получении' : ''),
-    `💰 <b>${isRequest ? 'ИТОГО (ориентировочно)' : 'ИТОГО К ОПЛАТЕ'}: ${priceLabel(total)}</b>`,
-    isRequest ? '' : '🧾 Чек прикреплён',
+    `💰 <b>${isRequest ? 'ИТОГО (ориентировочно)' : o.payment === 'mono' ? '✅ ОПЛАЧЕНО' : 'ИТОГО К ОПЛАТЕ'}: ${priceLabel(total)}</b>`,
+    isRequest || o.payment === 'mono' ? '' : '🧾 Чек прикреплён',
     tgUser ? `🤖 Через бота: ${tgUser.username ? '@' + esc(tgUser.username) : esc(tgUser.first)} · id ${tgUser.id}` : '',
     `🕐 ${kyivTime()}`
   ]);
   const NEW_STATE = { status: 'new', ttn: null, paid: false };
   return [blocks([`${isRequest ? '📝 <b>НОВАЯ ЗАЯВКА</b>' : '🛍 <b>НОВЫЙ ЗАКАЗ</b>'} · <code>${orderNumber}</code>`, mismatch ? '⚠️ <i>Сумма пересчитана по каталогу</i>' : '']), goods, delivery, moneyBlock].filter(Boolean).join('\n\n') + S.statusBlock(NEW_STATE);
+}
+// Остатки после заказа — блок для сообщения в Telegram
+function stockLines(left, catalog = CATALOG) {
+  if (!left || !Object.keys(left).length) return '';
+  return '📦 <b>Остаток после заказа</b>\n' + Object.entries(left).map(([f, n]) => {
+    const [id, size] = f.split('|'), nm = (catalog[id] ? catalog[id].name.replace(/ ·.*$/, '') : id) + (/см|one size/i.test(size) ? '' : ' ' + size);
+    return `${n <= 0 ? '❗️' : n <= 3 ? '⚠️' : '▫️'} ${esc(nm)}: ${n <= 0 ? 'закончился' : 'осталось ' + n}`;
+  }).join('\n');
 }
 async function sendReceipt({ token, chatId, buf, kind, orderNumber, caption, replyTo, withButtons }) {
   const send = async asPhoto => {
@@ -196,13 +204,10 @@ module.exports = async function handler(req, res) {
     const orderNumber = makeOrderNumber();
     const d = o.delivery && typeof o.delivery === 'object' ? o.delivery : {};
     let message = buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o, subtotal, shippingCost, total, q, tgUser });
-    if (stockLeft && Object.keys(stockLeft).length) {
-      const lines = Object.entries(stockLeft).map(([f, n]) => {
-        const [id, size] = f.split('|'), nm = (catalog[id] ? catalog[id].name.replace(/ ·.*$/, '') : id) + (/см|one size/i.test(size) ? '' : ' ' + size);
-        return `${n <= 0 ? '❗️' : n <= 3 ? '⚠️' : '▫️'} ${esc(nm)}: ${n <= 0 ? 'закончился' : 'осталось ' + n}`;
-      });
+    const leftText = stockLines(stockLeft);
+    if (leftText) {
       const sb = S.statusBlock({ status: 'new', ttn: null, paid: false });
-      message = message.replace(sb, '\n\n📦 <b>Остаток после заказа</b>\n' + lines.join('\n') + sb);
+      message = message.replace(sb, () => '\n\n' + leftText + sb);
     }
     const ORDER_BUTTONS = S.keyboard({ status: 'new', ttn: null, paid: false });
     const sendText = async (text, withButtons = true) => {
@@ -246,3 +251,5 @@ module.exports = async function handler(req, res) {
     return fail(500, { error: 'Ошибка сервера, попробуйте ещё раз или напишите в Telegram' });
   }
 };
+// Общие части для оплаты через mono (api/pay.js)
+Object.assign(module.exports, { normalizeCart, makeOrderNumber, buildOrderMessage, stockLines });
