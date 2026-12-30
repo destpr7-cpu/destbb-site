@@ -113,6 +113,14 @@ applyPayment('index.html', /class="cardNumber">([\d ]{12,23})</, /class="payEmai
 applyPayment('app.html', /const CARD = '([\d ]{12,23})'/, /PAYPAL = '([^']+)'/);
 if (card || paypal) console.log('реквизиты оплаты обновлены');
 
+// ---------- Оплата через mono: data/pay.json { "live": true } показывает её всем ----------
+if (JSON.parse(fs.readFileSync(path.join(ROOT, 'data/pay.json'), 'utf8')).live === true) {
+  const f = path.join(ROOT, 'index.html'), h = fs.readFileSync(f, 'utf8');
+  if (!h.includes('/*MONO-LIVE*/')) throw new Error('В index.html нет метки MONO-LIVE');
+  fs.writeFileSync(f, h.replace(/\/\*MONO-LIVE\*\/\w+\/\*END\*\//, '/*MONO-LIVE*/true/*END*/'));
+  console.log('оплата mono включена для всех');
+}
+
 // ---------- Украинская версия: uk.html собирается из готового index.html по словарю data/uk.json ----------
 function buildUk() {
   const dict = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/uk.json'), 'utf8')).text;
