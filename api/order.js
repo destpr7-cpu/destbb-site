@@ -110,7 +110,8 @@ function buildOrderMessage({ orderNumber, isRequest, isUa, mismatch, items, d, o
     `🕐 ${kyivTime()}`
   ]);
   const NEW_STATE = { status: 'new', ttn: null, paid: false };
-  return [blocks([`${isRequest ? '📝 <b>НОВАЯ ЗАЯВКА</b>' : '🛍 <b>НОВЫЙ ЗАКАЗ</b>'} · <code>${orderNumber}</code>`, mismatch ? '⚠️ <i>Сумма пересчитана по каталогу</i>' : '']), goods, delivery, moneyBlock].filter(Boolean).join('\n\n') + S.statusBlock(NEW_STATE);
+  const langLine = has(S.LANGS, o.lang) ? `🌐 Язык: ${S.LANGS[o.lang]}` : '';
+  return [blocks([`${isRequest ? '📝 <b>НОВАЯ ЗАЯВКА</b>' : '🛍 <b>НОВЫЙ ЗАКАЗ</b>'} · <code>${orderNumber}</code>`, mismatch ? '⚠️ <i>Сумма пересчитана по каталогу</i>' : '']), goods, blocks([delivery, langLine]), moneyBlock].filter(Boolean).join('\n\n') + S.statusBlock(NEW_STATE);
 }
 // Остатки после заказа — блок для сообщения в Telegram
 function stockLines(left, catalog = CATALOG) {
@@ -243,7 +244,7 @@ module.exports = async function handler(req, res) {
       const M = require('./_mailer');
       await M.sendAcceptedMail({ email: clip(d.email, 120), number: orderNumber, name: clip(d.name, 60), isUa,
         items: items.map(i => `${i.name.replace(/ ·.*$/, '')}${i.size ? ' · ' + i.size : ''} × ${i.qty}`),
-        total: isRequest ? '' : priceLabel(total) });
+        total: isRequest ? 0 : total, lang: o.lang });
     } catch (e) { console.error('accepted mail failed:', e.message); }
     return res.status(200).json({ ok: true, orderNumber, total, discount: q.discount, pct: q.pct });
   } catch (e) {
