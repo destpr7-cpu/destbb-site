@@ -24,8 +24,10 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 
 const TXT = {
   ru: { off: 'Оплата картой сейчас недоступна, выберите другой способ', bad: 'Некорректные данные заказа', left: (n, q) => (q > 0 ? `${n}: осталось только ${q} шт. Уменьши количество в корзине.` : `${n}: закончился. Убери его из корзины.`), many: 'Слишком много попыток, подождите 10 минут', err: 'Не удалось открыть оплату, попробуйте ещё раз' },
-  uk: { off: 'Оплата карткою зараз недоступна, оберіть інший спосіб', bad: 'Некоректні дані замовлення', left: (n, q) => (q > 0 ? `${n}: залишилося лише ${q} шт. Зменште кількість у кошику.` : `${n}: закінчився. Приберіть його з кошика.`), many: 'Забагато спроб, зачекайте 10 хвилин', err: 'Не вдалося відкрити оплату, спробуйте ще раз' }
+  uk: { off: 'Оплата карткою зараз недоступна, оберіть інший спосіб', bad: 'Некоректні дані замовлення', left: (n, q) => (q > 0 ? `${n}: залишилося лише ${q} шт. Зменште кількість у кошику.` : `${n}: закінчився. Приберіть його з кошика.`), many: 'Забагато спроб, зачекайте 10 хвилин', err: 'Не вдалося відкрити оплату, спробуйте ще раз' },
+  en: { off: 'Card payment is unavailable right now, please choose another method', bad: 'Invalid order details', left: (n, q) => (q > 0 ? `${n}: only ${q} left. Reduce the quantity in your cart.` : `${n}: sold out. Remove it from your cart.`), many: 'Too many attempts, please wait 10 minutes', err: 'Couldn’t open the payment, please try again' }
 };
+const txt = l => TXT[['uk', 'en'].includes(l) ? l : 'ru'];
 
 async function mono(path, opts = {}) {
   const r = await fetch(MONO + path, { ...opts, headers: { 'X-Token': process.env.MONO_TOKEN, 'Content-Type': 'application/json' } });
@@ -66,7 +68,7 @@ async function tgSend(text, buttons) {
 async function create(req, res) {
   let o = req.body;
   if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }
-  const t = TXT[o && o.lang === 'uk' ? 'uk' : 'ru'];
+  const t = txt(o && o.lang);
   if (!o || typeof o !== 'object') return res.status(400).json({ error: t.bad });
   if (!process.env.MONO_TOKEN || !db.enabled() || (!LIVE && o.test !== true)) return res.status(503).json({ error: t.off });
   if (o.shipping !== 'ua') return res.status(400).json({ error: t.bad });
@@ -179,8 +181,7 @@ module.exports = async function handler(req, res) {
   } catch (e) {
     console.error('pay:', e.message);
     if (req.method === 'GET') return res.status(200).json({ status: 'processing' });
-    const uk = req.body && req.body.lang === 'uk';
-    return res.status(500).json({ error: TXT[uk ? 'uk' : 'ru'].err });
+    return res.status(500).json({ error: txt(req.body && req.body.lang).err });
   }
 };
 module.exports.basket = basket;
