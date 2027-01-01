@@ -99,7 +99,7 @@ async function create(req, res) {
   for (let k = 0; k < 5 && !orderNumber; k++) { const n = O.makeOrderNumber(); if (await db.cmd('SET', key(n), '{}', 'NX', 'EX', 600)) orderNumber = n; }
   if (!orderNumber) throw new Error('order number');
   const clean = Object.fromEntries(['name', 'phone', 'city', 'branch', 'telegram', 'email', 'comment'].map(k => [k, clip(d[k], 180)]));
-  const rec = { orderNumber, state: 'created', items, subtotal, ship, total, q, tgUser, d: clean, test: !LIVE };
+  const rec = { orderNumber, state: 'created', items, subtotal, ship, total, q, tgUser, d: clean, lang: S.LANGS[o.lang] ? o.lang : 'ru', test: !LIVE };
   const inv = await mono('create', { method: 'POST', body: JSON.stringify({
     amount: total * 100, ccy: 980, validity: VALIDITY, paymentType: 'debit',
     merchantPaymInfo: { reference: orderNumber, destination: `Оплата замовлення ${orderNumber}, dest.bb`, comment: `Замовлення ${orderNumber}`, basketOrder: LIVE ? basket(items, subtotal, q.discount + q.bonusUse, ship) : [{ name: 'Тестова оплата', qty: 1, sum: 100, total: 100, unit: 'шт.', code: 'test' }] },
@@ -124,7 +124,7 @@ async function complete(rec, info) {
   } catch (e) { console.error('pay stock failed:', e.message); notes.push('⚠️ Остатки не списались, поправь в админке'); }
   if (rec.test) notes.push('🧪 <b>ПРОБНЫЙ ЗАКАЗ, НЕ ОТПРАВЛЯТЬ.</b> Списана 1 грн, склад не тронут');
   const sb = S.statusBlock({ status: 'new', ttn: null, paid: false });
-  let msg = O.buildOrderMessage({ orderNumber: rec.orderNumber, isRequest: false, isUa: true, mismatch: false, items: rec.items, d: rec.d, o: { payment: 'mono' }, subtotal: rec.subtotal, shippingCost: rec.ship, total: rec.total, q: rec.q, tgUser: rec.tgUser });
+  let msg = O.buildOrderMessage({ orderNumber: rec.orderNumber, isRequest: false, isUa: true, mismatch: false, items: rec.items, d: rec.d, o: { payment: 'mono', lang: rec.lang }, subtotal: rec.subtotal, shippingCost: rec.ship, total: rec.total, q: rec.q, tgUser: rec.tgUser });
   const extra = [notes.join('\n'), stockLines].filter(Boolean).join('\n\n');
   if (extra) msg = msg.replace(sb, () => '\n\n' + extra + sb);
   await tgSend(msg, true);
@@ -133,7 +133,7 @@ async function complete(rec, info) {
   const itemsText = rec.items.map(i => `${itemName(i)} ×${i.qty}`).join(', ');
   try { if (!rec.test && (rec.tgUser || rec.q.promo)) await L.commitOrder({ orderNumber: rec.orderNumber, tgUser: rec.tgUser, q: rec.q, goods: rec.subtotal, total: rec.total, phone: rec.d.phone, itemsText, shipLabel: 'Новая почта, Украина' }); }
   catch (e) { console.error('pay loyalty failed:', e.message); }
-  try { await require('./_mailer').sendAcceptedMail({ email: rec.d.email, number: rec.orderNumber, name: rec.d.name, isUa: true, items: rec.items.map(i => `${itemName(i)} × ${i.qty}`), total: `${rec.total} грн` }); }
+  try { await require('./_mailer').sendAcceptedMail({ email: rec.d.email, number: rec.orderNumber, name: rec.d.name, isUa: true, items: rec.items.map(i => `${itemName(i)} × ${i.qty}`), total: rec.total, lang: rec.lang }); }
   catch (e) { console.error('pay mail failed:', e.message); }
 }
 
