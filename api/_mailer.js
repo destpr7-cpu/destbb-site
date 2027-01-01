@@ -10,7 +10,8 @@
 // Если ничего не задано — письма просто не отправляются, заказы и бот работают как раньше.
 
 const nodemailer = require('nodemailer');
-const { carrierOf } = require('./_orderStatus');
+const { carrierOf, LANGS } = require('./_orderStatus');
+const { USD_RATE } = require('./_catalog');
 
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -47,7 +48,10 @@ function parseOrder(plainText) {
   const nameLine = text.split('\n').find(l => /^\s*(👤|Имя:)/.test(l));
   const name = nameLine ? nameLine.replace(/^\s*(👤|Имя:)\s*/, '').trim() : '';
   const items = text.split('\n').filter(l => /^\s*•/.test(l)).map(l => l.replace(/^\s*•\s*/, '').trim());
-  return { email, number, name, items };
+  // «🌐 Язык: …» бот пишет в заказ, если клиент был не на русской версии
+  const label = (text.match(/^🌐 Язык: (.+)$/m) || [])[1] || '';
+  const lang = Object.keys(LANGS).find(l => LANGS[l] === label.trim()) || 'ru';
+  return { email, number, name, items, lang };
 }
 
 function trackingUrl(ttn) {
@@ -56,45 +60,82 @@ function trackingUrl(ttn) {
   return `https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(ttn)}`;
 }
 
-function buildMail({ number, name, items, ttn }) {
-  const carrier = { 'Укрпочта': 'Укрпошта', 'НП загран': 'Nova Post', 'НП Украина': 'Нова Пошта' }[carrierOf(ttn)] || 'почта';
-  const carrierEn = { 'Укрпочта': 'Ukrposhta', 'НП загран': 'Nova Post', 'НП Украина': 'Nova Poshta' }[carrierOf(ttn)] || 'post';
-  const url = trackingUrl(ttn);
-  const hello = name ? `Привет, ${name}!` : 'Привет!';
-  const subject = `DEST BB · заказ ${number} отправлен · трек ${ttn}`;
+// ---------- Тексты писем на трёх языках ----------
+// Язык берём с той версии сайта, на которой человек оформил заказ. Нет языка — русский.
+const MAIL = {
+  ru: {
+    hello: n => (n ? `Привет, ${n}!` : 'Привет!'),
+    okSubj: n => `DEST BB · заказ ${n} принят`, okLine: n => `Мы получили твой заказ ${n} 🖤`, total: 'Итого',
+    nextUa: 'Как только посылка уйдёт — пришлём трек-номер на эту почту.',
+    nextWorld: 'Мы свяжемся с тобой, чтобы подтвердить доставку. Трек-номер пришлём на эту почту после отправки.',
+    sentSubj: (n, t) => `DEST BB · заказ ${n} отправлен · трек ${t}`, sentLine: n => `Твой заказ ${n} отправлен 📦`,
+    carrier: 'Служба доставки', track: 'Трек-номер', follow: 'Отследить', button: 'Отследить посылку',
+    help: 'Вопросы — просто ответь на это письмо или напиши нам', post: 'почта',
+    okEn: n => `We received your order ${n}. We will email you the tracking number once it ships.`,
+    sentEn: (n, c, t) => `Your order ${n} has been shipped via ${c}. Tracking number: ${t}`
+  },
+  uk: {
+    hello: n => (n ? `Привіт, ${n}!` : 'Привіт!'),
+    okSubj: n => `DEST BB · замовлення ${n} прийнято`, okLine: n => `Ми отримали твоє замовлення ${n} 🖤`, total: 'Разом',
+    nextUa: 'Щойно посилка поїде, надішлемо трек-номер на цю пошту.',
+    nextWorld: 'Ми зв’яжемося з тобою, щоб підтвердити доставку. Трек-номер надішлемо на цю пошту після відправлення.',
+    sentSubj: (n, t) => `DEST BB · замовлення ${n} відправлено · трек ${t}`, sentLine: n => `Твоє замовлення ${n} відправлено 📦`,
+    carrier: 'Служба доставки', track: 'Трек-номер', follow: 'Відстежити', button: 'Відстежити посилку',
+    help: 'Є питання? Просто дай відповідь на цей лист або напиши нам', post: 'пошта'
+  },
+  en: {
+    hello: n => (n ? `Hi ${n}!` : 'Hi!'),
+    okSubj: n => `DEST BB · order ${n} received`, okLine: n => `We’ve got your order ${n} 🖤`, total: 'Total',
+    nextUa: 'We’ll email you the tracking number as soon as your parcel ships.',
+    nextWorld: 'We’ll contact you to confirm shipping. Once the parcel is on its way, we’ll email you the tracking number.',
+    sentSubj: (n, t) => `DEST BB · order ${n} shipped · tracking ${t}`, sentLine: n => `Your order ${n} has shipped 📦`,
+    carrier: 'Carrier', track: 'Tracking number', follow: 'Track it', button: 'Track your parcel',
+    help: 'Questions? Just reply to this email or message us', post: 'post'
+  }
+};
+const langOf = l => (Object.keys(MAIL).includes(l) ? l : 'ru');
+const CARRIER = { 'Укрпочта': ['Укрпошта', 'Ukrposhta'], 'НП загран': ['Nova Post', 'Nova Post'], 'НП Украина': ['Нова Пошта', 'Nova Poshta'] };
 
-  const text = [
-    hello,
-    '',
-    `Твой заказ ${number} отправлен 📦`,
-    items.length ? '\n' + items.map(i => '• ' + i).join('\n') : '',
-    '',
-    `Служба доставки: ${carrier}`,
-    `Трек-номер: ${ttn}`,
-    `Отследить: ${url}`,
-    '',
-    'Если будут вопросы — просто ответь на это письмо или напиши нам: Telegram @gerytw (t.me/gerytw), Instagram @dest.bb.',
-    '',
-    `— Your order ${number} has been shipped via ${carrierEn}. Tracking number: ${ttn}`,
-    '',
-    'DEST BB · destbb.com'
-  ].join('\n');
+function sumLabel(lang, uah) {
+  const n = Number(uah) || 0, usd = Math.round(n / USD_RATE);
+  if (!n) return '';
+  if (lang === 'en') return usd ? `$${usd} (${n.toLocaleString('en-US')} UAH)` : `${n} UAH`;
+  return `${n.toLocaleString('ru-RU')} грн` + (usd ? ` ($${usd})` : '');
+}
+// На английском: «200х21 см» — «200×21 cm», «1 600 грн ($35)» — «$35 (1,600 UAH)»
+const itemLabel = (lang, i) => (lang === 'en' ? String(i).replace(/(\d[\d\s]*) грн(?: \(\$\d+\))?/g, (_, n) => sumLabel('en', n.replace(/\s/g, ''))).replace(/(\d)х(\d)/g, '$1×$2').replace(/(\d\+?\s*)см(?![а-яё])/gi, '$1cm') : String(i));
 
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#0b0b0b;font-family:Arial,Helvetica,sans-serif;color:#eaeaea">
+// Общий каркас письма: rows — куски между списком товаров и контактами
+function layout({ t, lang, name, number, line, items, textRows, htmlRows, foot }) {
+  const hello = t.hello(name);
+  const list = items.map(i => '• ' + itemLabel(lang, i));
+  const text = [hello, '', line, list.length ? '\n' + list.join('\n') : '', ...textRows, '',
+    `${t.help}: Telegram @gerytw (t.me/gerytw), Instagram @dest.bb.`, ...(foot ? ['', '— ' + foot] : []), '', 'DEST BB · destbb.com'].join('\n');
+  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;padding:24px;background:#0b0b0b;font-family:Arial,Helvetica,sans-serif;color:#eaeaea">
   <div style="max-width:520px;margin:0 auto;background:#141414;border:1px solid #262626;border-radius:12px;padding:28px">
     <div style="font-size:20px;font-weight:800;letter-spacing:2px;margin-bottom:20px">DEST BB</div>
     <p style="margin:0 0 12px;font-size:16px">${esc(hello)}</p>
-    <p style="margin:0 0 16px;font-size:16px">Твой заказ <b>${esc(number)}</b> отправлен 📦</p>
-    ${items.length ? `<div style="margin:0 0 18px;padding:12px 14px;background:#1c1c1c;border-radius:8px;font-size:14px;line-height:1.6">${items.map(i => '• ' + esc(i)).join('<br>')}</div>` : ''}
-    <p style="margin:0 0 6px;font-size:14px;color:#a8a8a8">Служба доставки: ${esc(carrier)}</p>
-    <p style="margin:0 0 20px;font-size:18px">Трек-номер: <b style="font-family:monospace;letter-spacing:1px">${esc(ttn)}</b></p>
-    <a href="${esc(url)}" style="display:inline-block;background:#eaeaea;color:#0b0b0b;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px">Отследить посылку</a>
-    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">Если будут вопросы — просто ответь на это письмо или напиши нам: Telegram <a href="https://t.me/gerytw" style="color:#bdbdbd">@gerytw</a>, Instagram <a href="https://www.instagram.com/dest.bb/" style="color:#bdbdbd">@dest.bb</a>.</p>
-    <p style="margin:8px 0 0;font-size:12px;color:#6a6a6a">Your order ${esc(number)} has been shipped via ${esc(carrierEn)}. Tracking number: ${esc(ttn)}</p>
+    <p style="margin:0 0 16px;font-size:16px">${esc(line).split(esc(number) || '\u0000').join(`<b>${esc(number)}</b>`)}</p>
+    ${list.length ? `<div style="margin:0 0 16px;padding:12px 14px;background:#1c1c1c;border-radius:8px;font-size:14px;line-height:1.6">${list.map(esc).join('<br>')}</div>` : ''}
+    ${htmlRows.filter(Boolean).join('\n    ')}
+    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">${esc(t.help)}: Telegram <a href="https://t.me/gerytw" style="color:#bdbdbd">@gerytw</a>, Instagram <a href="https://www.instagram.com/dest.bb/" style="color:#bdbdbd">@dest.bb</a>.</p>
+    ${foot ? `<p style="margin:8px 0 0;font-size:12px;color:#6a6a6a">${esc(foot)}</p>` : ''}
     <p style="margin:20px 0 0;font-size:12px;color:#6a6a6a"><a href="https://destbb.com" style="color:#8a8a8a">destbb.com</a></p>
   </div></body></html>`;
+  return { text, html };
+}
 
-  return { subject, text, html };
+function buildMail({ number, name, items, ttn, lang }) {
+  lang = langOf(lang);
+  const t = MAIL[lang], c = CARRIER[carrierOf(ttn)] || [t.post, 'post'];
+  const carrier = lang === 'en' ? c[1] : c[0], url = trackingUrl(ttn);
+  return { subject: t.sentSubj(number, ttn), ...layout({ t, lang, name, number, items, line: t.sentLine(number), foot: t.sentEn && t.sentEn(number, c[1], ttn),
+    textRows: ['', `${t.carrier}: ${carrier}`, `${t.track}: ${ttn}`, `${t.follow}: ${url}`],
+    htmlRows: [
+      `<p style="margin:0 0 6px;font-size:14px;color:#a8a8a8">${esc(t.carrier)}: ${esc(carrier)}</p>`,
+      `<p style="margin:0 0 20px;font-size:18px">${esc(t.track)}: <b style="font-family:monospace;letter-spacing:1px">${esc(ttn)}</b></p>`,
+      `<a href="${esc(url)}" style="display:inline-block;background:#eaeaea;color:#0b0b0b;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px">${esc(t.button)}</a>`
+    ] }) };
 }
 
 // Отправить письмо. Возвращает { ok, skipped, error }
@@ -113,44 +154,23 @@ async function sendTrackingMail(orderPlainText, ttn) {
   }
 }
 
-// «Заказ принят» — сразу после оформления на сайте
-function buildAcceptedMail({ number, name, items, total, isUa }) {
-  const hello = name ? `Привет, ${name}!` : 'Привет!';
-  const subject = `DEST BB · заказ ${number} принят`;
-  const text = [
-    hello, '',
-    `Мы получили твой заказ ${number} 🖤`,
-    items.length ? '\n' + items.map(i => '• ' + i).join('\n') : '',
-    total ? `\nИтого: ${total}` : '',
-    '',
-    isUa ? 'Как только посылка уйдёт — пришлём трек-номер на эту почту.'
-         : 'Мы свяжемся с тобой, чтобы подтвердить доставку. Трек-номер пришлём на эту почту после отправки.',
-    '',
-    'Вопросы — просто ответь на это письмо или напиши нам: Telegram @gerytw (t.me/gerytw), Instagram @dest.bb.',
-    '',
-    `— We received your order ${number}. We will email you the tracking number once it ships.`,
-    '', 'DEST BB · destbb.com'
-  ].join('\n');
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#0b0b0b;font-family:Arial,Helvetica,sans-serif;color:#eaeaea">
-  <div style="max-width:520px;margin:0 auto;background:#141414;border:1px solid #262626;border-radius:12px;padding:28px">
-    <div style="font-size:20px;font-weight:800;letter-spacing:2px;margin-bottom:20px">DEST BB</div>
-    <p style="margin:0 0 12px;font-size:16px">${esc(hello)}</p>
-    <p style="margin:0 0 16px;font-size:16px">Мы получили твой заказ <b>${esc(number)}</b> 🖤</p>
-    ${items.length ? `<div style="margin:0 0 14px;padding:12px 14px;background:#1c1c1c;border-radius:8px;font-size:14px;line-height:1.6">${items.map(i => '• ' + esc(i)).join('<br>')}</div>` : ''}
-    ${total ? `<p style="margin:0 0 16px;font-size:16px">Итого: <b>${esc(total)}</b></p>` : ''}
-    <p style="margin:0 0 6px;font-size:14px;color:#bdbdbd;line-height:1.6">${isUa ? 'Как только посылка уйдёт — пришлём трек-номер на эту почту.' : 'Мы свяжемся с тобой, чтобы подтвердить доставку. Трек-номер пришлём на эту почту после отправки.'}</p>
-    <p style="margin:24px 0 0;font-size:13px;color:#8a8a8a">Вопросы — просто ответь на это письмо или напиши нам: Telegram <a href="https://t.me/gerytw" style="color:#bdbdbd">@gerytw</a>, Instagram <a href="https://www.instagram.com/dest.bb/" style="color:#bdbdbd">@dest.bb</a>.</p>
-    <p style="margin:8px 0 0;font-size:12px;color:#6a6a6a">We received your order ${esc(number)}. We will email you the tracking number once it ships.</p>
-    <p style="margin:20px 0 0;font-size:12px;color:#6a6a6a"><a href="https://destbb.com" style="color:#8a8a8a">destbb.com</a></p>
-  </div></body></html>`;
-  return { subject, text, html };
+// «Заказ принят» — сразу после оформления на сайте. total — сумма в гривнах (0 — сумму не пишем)
+function buildAcceptedMail({ number, name, items, total, isUa, lang }) {
+  lang = langOf(lang);
+  const t = MAIL[lang], sum = sumLabel(lang, total), next = isUa ? t.nextUa : t.nextWorld;
+  return { subject: t.okSubj(number), ...layout({ t, lang, name, number, items, line: t.okLine(number), foot: t.okEn && t.okEn(number),
+    textRows: [sum ? `\n${t.total}: ${sum}` : '', '', next],
+    htmlRows: [
+      sum && `<p style="margin:0 0 16px;font-size:16px">${esc(t.total)}: <b>${esc(sum)}</b></p>`,
+      `<p style="margin:0 0 6px;font-size:14px;color:#bdbdbd;line-height:1.6">${esc(next)}</p>`
+    ] }) };
 }
 
-async function sendAcceptedMail({ email, number, name, items, total, isUa }) {
+async function sendAcceptedMail({ email, number, name, items, total, isUa, lang }) {
   if (!mailConfigured()) return { ok: false, skipped: 'not-configured' };
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, skipped: 'no-email' };
   try {
-    await deliver({ to: email, ...buildAcceptedMail({ number, name, items: items || [], total, isUa }) });
+    await deliver({ to: email, ...buildAcceptedMail({ number, name, items: items || [], total, isUa, lang }) });
     return { ok: true, email };
   } catch (e) {
     console.error('[mail] accepted failed:', e && e.message);
