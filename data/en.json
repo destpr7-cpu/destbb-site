@@ -199,6 +199,8 @@
   "Вернуться в корзину": "Back to cart",
   "ПЛАТЁЖ ОБРАБАТЫВАЕТСЯ": "PAYMENT PROCESSING",
   "Банк ещё не подтвердил оплату. Если деньги списались, заказ придёт к нам сам. Вопросы: Telegram @gerytw.": "The bank hasn’t confirmed the payment yet. If the money was charged, the order will reach us automatically. Questions: Telegram @gerytw.",
-  "100% акрил": "100% acrylic"
+  "100% акрил": "100% acrylic",
+    "Покрутить в 3D": "View in 3D",
+    "Закрыть": "Close"
  }
 }
