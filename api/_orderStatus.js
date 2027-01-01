@@ -6,6 +6,8 @@ const STATUS = {
   track: '🟡 Трек создан',
   sent:  '🟢 Отправлено'
 };
+// Язык сайта, на котором оформили заказ (на нём же уходят письма)
+const LANGS = { uk: 'украинский', en: 'английский' };
 const MARK = '📌'; // с этого значка начинается блок статуса в конце сообщения
 
 const escHtml = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -142,4 +144,4 @@ function stripStatusHtml(html) {
   return i >= 0 ? html.slice(0, i) : html;
 }
 
-module.exports = { STATUS, MARK, carrierOf, extractTtn, parseState, statusBlock, keyboard, entitiesToHtml, stripStatusHtml, headerHtml, unwrapHtml, wrapHtml };
+module.exports = { STATUS, LANGS, MARK, carrierOf, extractTtn, parseState, statusBlock, keyboard, entitiesToHtml, stripStatusHtml, headerHtml, unwrapHtml, wrapHtml };
