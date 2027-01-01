@@ -121,6 +121,18 @@ if (JSON.parse(fs.readFileSync(path.join(ROOT, 'data/pay.json'), 'utf8')).live =
   console.log('оплата mono включена для всех');
 }
 
+// ---------- 3D-модель в карточке: кнопка появляется, когда в репозитории лежит вся папка 3d ----------
+{
+  const need = ['index.html', 'app.js', 'cloth.js', 'bones.bin.gz', ...['m', 'l', 'xl'].flatMap(k => [`long-${k}.glb.gz`, `cloth-${k}.bin.gz`, `bind-${k}.bin.gz`, `shapes-${k}.bin.gz`])];
+  const miss = need.filter(f => !fs.existsSync(path.join(ROOT, '3d', f)));
+  if (!miss.length) {
+    const f = path.join(ROOT, 'index.html'), h = fs.readFileSync(f, 'utf8');
+    if (!h.includes('/*HAS3D*/false/*END*/')) throw new Error('В index.html нет метки HAS3D');
+    fs.writeFileSync(f, h.replace('/*HAS3D*/false/*END*/', '/*HAS3D*/true/*END*/'));
+    console.log('3D-модель включена');
+  } else if (miss.length < need.length) console.warn('3D-модель выключена, не хватает файлов: ' + miss.join(', '));
+}
+
 // ---------- Украинская и английская версии: uk.html и en.html собираются из готового index.html по словарям data/uk.json и data/en.json ----------
 function buildLang(lang) {
   const dict = JSON.parse(fs.readFileSync(path.join(ROOT, `data/${lang}.json`), 'utf8')).text;
